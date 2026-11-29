@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/quantum-bose-chain-quench-result.v1.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "jobId", "runId", "status", "source", "model", "grid", "basis", "rows", "diagnostics", "provenance"],
+  "properties": {
+    "schema": {"const": "quantum-bose-chain-quench-result/v1"},
+    "jobId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "status": {"const": "completed"},
+    "source": {"type": "object", "additionalProperties": false, "required": ["runId", "resultSha256"], "properties": {
+      "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+      "resultSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    }},
+    "model": {"type": "object", "additionalProperties": false, "required": ["type", "parameters"], "properties": {
+      "type": {"const": "bose_hubbard_chain_quench"},
+      "parameters": {"type": "object", "additionalProperties": false,
+        "required": ["sites", "particles", "initialRatio", "targetRatio", "hopping", "boundary"],
+        "properties": {
+          "sites": {"type": "integer", "minimum": 3, "maximum": 4},
+          "particles": {"const": 2},
+          "initialRatio": {"type": "number", "minimum": 0, "maximum": 20},
+          "targetRatio": {"type": "number", "minimum": 0, "maximum": 20},
+          "hopping": {"const": 1}, "boundary": {"const": "open"}
+        }}
+    }},
+    "grid": {"type": "object", "additionalProperties": false, "required": ["duration", "samples", "timeUnits"], "properties": {
+      "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 10},
+      "samples": {"type": "integer", "minimum": 21, "maximum": 61},
+      "timeUnits": {"const": "hbar/J"}
+    }},
+    "basis": {"type": "object", "additionalProperties": false, "required": ["occupations", "ordering"], "properties": {
+      "occupations": {"type": "array", "minItems": 6, "maxItems": 10, "items": {
+        "type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "integer", "minimum": 0, "maximum": 2}}},
+      "ordering": {"const": "lexicographic occupations ascending"}
+    }},
+    "rows": {"type": "array", "minItems": 21, "maxItems": 61, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["index", "time", "amplitudesRe", "amplitudesIm", "occupation", "coherenceRe", "coherenceIm", "connectedDensity", "norm", "energyJ"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0, "maximum": 60},
+        "time": {"type": "number", "minimum": 0, "maximum": 10},
+        "amplitudesRe": {"type": "array", "minItems": 6, "maxItems": 10, "items": {"type": "number", "minimum": -1.000001, "maximum": 1.000001}},
+        "amplitudesIm": {"type": "array", "minItems": 6, "maxItems": 10, "items": {"type": "number", "minimum": -1.000001, "maximum": 1.000001}},
+        "occupation": {"type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "number", "minimum": 0, "maximum": 2}},
+        "coherenceRe": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "minimum": -2, "maximum": 2}},
+        "coherenceIm": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "minimum": -2, "maximum": 2}},
+        "connectedDensity": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number", "minimum": -4, "maximum": 4}},
+        "norm": {"type": "number", "minimum": 0.999999, "maximum": 1.000001},
+        "energyJ": {"type": "number", "minimum": -15, "maximum": 25}
+      }
+    }},
+    "diagnostics": {"type": "object", "additionalProperties": false,
+      "required": ["postQuenchEnergyJ", "maximumNormDrift", "maximumEnergyDriftJ"], "properties": {
+        "postQuenchEnergyJ": {"type": "number", "minimum": -15, "maximum": 25},
+        "maximumNormDrift": {"type": "number", "minimum": 0, "maximum": 1e-7},
+        "maximumEnergyDriftJ": {"type": "number", "minimum": 0, "maximum": 1e-7}
+      }},
+    "provenance": {"type": "object", "additionalProperties": false,
+      "required": ["pythonVersion", "workerVersion", "computedAt", "durationMs"], "properties": {
+        "pythonVersion": {"type": "string", "minLength": 1},
+        "workerVersion": {"type": "string", "minLength": 1},
+        "computedAt": {"type": "string", "minLength": 20},
+        "durationMs": {"type": "number", "minimum": 0}
+      }}
+  }
+}

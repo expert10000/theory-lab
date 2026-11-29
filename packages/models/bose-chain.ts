@@ -17,11 +17,14 @@ export function boseChainBasis(sites: number, particles: number): number[][] {
 const close = (actual: number, expected: number) =>
   Number.isFinite(actual) && Math.abs(actual - expected) <= 2e-7 * (1 + Math.abs(expected));
 
-/** Independent small real-symmetric Jacobi spectrum for all stored levels. */
-function referenceSpectrum(basis: number[][], ratio: number): number[] | null {
+/** Independent small real-symmetric Jacobi eigensystem for stored levels and quenches. */
+export function boseChainEigensystem(basis: number[][], ratio: number):
+  { energies: number[]; vectors: number[][] } | null {
   const dimension = basis.length, sites = basis[0].length;
   const lookup = new Map(basis.map((row, index) => [row.join(","), index]));
   const matrix = Array.from({ length: dimension }, () => Array(dimension).fill(0) as number[]);
+  const vectors: number[][] = Array.from({ length: dimension }, (_, i) =>
+    Array.from({ length: dimension }, (_, j) => i === j ? 1 : 0));
   for (const [index, row] of basis.entries()) {
     matrix[index][index] = ratio * row.reduce((sum, n) => sum + n * (n - 1) / 2, 0);
     for (let site = 0; site < sites - 1; site++) {
@@ -51,8 +54,17 @@ function referenceSpectrum(basis: number[][], ratio: number): number[] | null {
         matrix[k][p] = matrix[p][k] = c * kp - s * kq;
         matrix[k][q] = matrix[q][k] = s * kp + c * kq;
       }
+      for (let k = 0; k < dimension; k++) {
+        const kp = vectors[k][p], kq = vectors[k][q];
+        vectors[k][p] = c * kp - s * kq;
+        vectors[k][q] = s * kp + c * kq;
+      }
     }
-    if (largest < 1e-10) return matrix.map((row, i) => row[i]).sort((a, b) => a - b);
+    if (largest < 1e-10) {
+      const order = Array.from({ length: dimension }, (_, i) => i).sort((a, b) => matrix[a][a] - matrix[b][b]);
+      return { energies: order.map(i => matrix[i][i]),
+        vectors: vectors.map(row => order.map(i => row[i])) };
+    }
   }
   return null;
 }
@@ -131,8 +143,8 @@ export function consistentBoseChainResult(job: BoseChainJob, result: BoseChainRe
     return sum + diagonal * diagonal + 2 * bonds;
   }, 0);
   if (!close(energies.reduce((sum, energy) => sum + energy * energy, 0), traceSquare)) return false;
-  const reference = referenceSpectrum(basis, ratio);
-  if (!reference || energies.some((energy, index) => !close(energy, reference[index]))) return false;
+  const reference = boseChainEigensystem(basis, ratio);
+  if (!reference || energies.some((energy, index) => !close(energy, reference.energies[index]))) return false;
   for (const [index, state] of result.states.entries()) {
     if (!consistentState(state, index, basis, energies[index], ratio)) return false;
     for (let prior = 0; prior < index; prior++) {

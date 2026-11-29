@@ -4,8 +4,8 @@ import type { BoseHubbardResult, BoseHubbardRunSummary } from "../../../packages
 import { boseChainJob } from "../../../packages/models/bose-chain";
 
 /** A separate fixed-N chain study. Saved values are reopened through the host verifier. */
-export function BoseChainLab({ ready, onViewScene }: {
-  ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void;
+export function BoseChainLab({ ready, onViewScene, onSaved }: {
+  ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onSaved?: () => void;
 }) {
   const [sites, setSites] = useState("3"), [particles, setParticles] = useState("2");
   const [interaction, setInteraction] = useState("2");
@@ -34,6 +34,7 @@ export function BoseChainLab({ ready, onViewScene }: {
       const verified = await window.quantum.getBoseChainRun(output.runId);
       setResult(verified); setStateIndex(0);
       await refresh();
+      onSaved?.();
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   }

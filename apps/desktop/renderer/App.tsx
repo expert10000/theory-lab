@@ -104,6 +104,7 @@ declare global {
   interface Window {
     quantum: QuantumBridge & import("../../../packages/contracts/bose-hubbard").BoseHubbardBridge &
       import("../../../packages/contracts/bose-chain").BoseChainBridge &
+      import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/companion").CompanionBridge &
       import("../../../packages/contracts/landau").LandauBridge &
       import("../../../packages/contracts/bdg-sector").BdGSectorBridge &
@@ -233,6 +234,10 @@ export function App() {
   }
   function viewBoseChainScene(runId:string,stateIndex:number){
     setSceneLaunch(current=>({nonce:(current?.nonce??0)+1,runId,view:"standard",source:"bose_chain",stateIndex}));
+    setTab("scenes");
+  }
+  function viewBoseChainQuenchScene(runId:string,sampleIndex:number){
+    setSceneLaunch(current=>({nonce:(current?.nonce??0)+1,runId,view:"standard",source:"bose_chain_quench",stateIndex:sampleIndex}));
     setTab("scenes");
   }
   const currentLocation=useRef({tab,model:activeModel,theorySubject});
@@ -881,7 +886,7 @@ export function App() {
           {tab === "theory" ? theorySubject === "bose_hubbard"
             ? <BoseHubbardTheoryPage preferredRun={theoryRun} onOpenDimer={runId=>runId?openSavedDimerInAtlas(runId):openDimerLab()} onOpenRuns={()=>setTab("runs")} onOpenCompanion={()=>setTab("companion")}/>
             : <TheoryPanel model={activeModel} />
-          : tab === "scenes" ? <SceneLab bridge={window.quantum} launch={sceneLaunch} onOpenDimer={openDimerLab} /> : tab === "atlas" ? <AtlasPanel openLab={openAtlasBinding} onRun={id=>void runCanonicalAtlas(id)} onSweep={sweepAtlasParameter} onViewBoseHubbardScene={viewBoseHubbardScene} onViewBoseChainScene={viewBoseChainScene} onOpenCompanion={()=>setTab("companion")} onOpenDimerTheory={openDimerTheory} runReady={status.state==="READY"&&!!status.capabilities?.engines.native.available} availableOperations={status.capabilities?.operations} running={atlasRunning} message={atlasMessage} focus={atlasFocus} /> : tab === "companion" ? <Rb87CompanionPage onOpenDimer={openDimerLab} onOpenRuns={()=>setTab("runs")} onOpenTheory={()=>openDimerTheory()} onOpenOrbitals={()=>selectModel("hydrogenic","orbital")}/> : tab === "ute2" ? <Ute2JourneyPage ready={status.state==="READY"}/> : tab === "presets" ? <PresetPanel open={openPreset} /> : tab === "runs" ? <RunHistory bridge={window.quantum} onOpenSpectrum={openSavedSpectrum} onOpenEvolution={openSavedEvolution} onOpenCavity={openSavedCavity} onOpenLindblad={openSavedLindblad} onOpenCircuit={openSavedCircuit} onOpenManyBody={openSavedManyBody} onOpenSweep={openSavedSweep} onOpenTopology={openSavedTopology} onOpenOrbital={openSavedOrbital} onOpenOscillator={openSavedOscillator} onAnalyze={()=>setTab("hamiltonian")} onViewScene={viewSavedScene} onViewDimerScene={viewBoseHubbardScene} onViewChainScene={viewBoseChainScene} onOpenDimer={openSavedDimerInAtlas} onOpenDimerTheory={openDimerTheory} onFigure={setFigureRunId} onOpenAtlas={openAtlasOrigin} /> : tab === "backend" ? (
+          : tab === "scenes" ? <SceneLab bridge={window.quantum} launch={sceneLaunch} onOpenDimer={openDimerLab} /> : tab === "atlas" ? <AtlasPanel openLab={openAtlasBinding} onRun={id=>void runCanonicalAtlas(id)} onSweep={sweepAtlasParameter} onViewBoseHubbardScene={viewBoseHubbardScene} onViewBoseChainScene={viewBoseChainScene} onViewBoseChainQuenchScene={viewBoseChainQuenchScene} onOpenCompanion={()=>setTab("companion")} onOpenDimerTheory={openDimerTheory} runReady={status.state==="READY"&&!!status.capabilities?.engines.native.available} availableOperations={status.capabilities?.operations} running={atlasRunning} message={atlasMessage} focus={atlasFocus} /> : tab === "companion" ? <Rb87CompanionPage onOpenDimer={openDimerLab} onOpenRuns={()=>setTab("runs")} onOpenTheory={()=>openDimerTheory()} onOpenOrbitals={()=>selectModel("hydrogenic","orbital")}/> : tab === "ute2" ? <Ute2JourneyPage ready={status.state==="READY"}/> : tab === "presets" ? <PresetPanel open={openPreset} /> : tab === "runs" ? <RunHistory bridge={window.quantum} onOpenSpectrum={openSavedSpectrum} onOpenEvolution={openSavedEvolution} onOpenCavity={openSavedCavity} onOpenLindblad={openSavedLindblad} onOpenCircuit={openSavedCircuit} onOpenManyBody={openSavedManyBody} onOpenSweep={openSavedSweep} onOpenTopology={openSavedTopology} onOpenOrbital={openSavedOrbital} onOpenOscillator={openSavedOscillator} onAnalyze={()=>setTab("hamiltonian")} onViewScene={viewSavedScene} onViewDimerScene={viewBoseHubbardScene} onViewChainScene={viewBoseChainScene} onViewChainQuenchScene={viewBoseChainQuenchScene} onOpenDimer={openSavedDimerInAtlas} onOpenDimerTheory={openDimerTheory} onFigure={setFigureRunId} onOpenAtlas={openAtlasOrigin} /> : tab === "backend" ? (
             <BackendPanel status={status} />
           ) : tab === "roadmap" ? (
             <section className="panel roadmap">

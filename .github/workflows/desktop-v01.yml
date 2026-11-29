@@ -52,6 +52,9 @@ jobs:
       - name: Rb87 static chain saved-run smoke (Windows)
         if: runner.os == 'Windows'
         run: node scripts/smoke-bose-chain.mjs
+      - name: Rb87 chain quench saved-run smoke (Windows)
+        if: runner.os == 'Windows'
+        run: node scripts/smoke-bose-chain-quench.mjs
       - name: UTe2 Landau saved-run smoke (Windows)
         if: runner.os == 'Windows'
         run: node scripts/smoke-landau.mjs
@@ -78,6 +81,9 @@ jobs:
       - name: Rb87 static chain saved-run smoke (Linux/Xvfb)
         if: runner.os == 'Linux'
         run: xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/smoke-bose-chain.mjs
+      - name: Rb87 chain quench saved-run smoke (Linux/Xvfb)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/smoke-bose-chain-quench.mjs
       - name: UTe2 Landau saved-run smoke (Linux/Xvfb)
         if: runner.os == 'Linux'
         run: xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/smoke-landau.mjs

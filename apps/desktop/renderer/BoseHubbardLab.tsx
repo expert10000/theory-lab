@@ -4,9 +4,10 @@ import { boseHubbardJob } from "../../../packages/models/bose-hubbard";
 import { BoseHubbardCompanion } from "./BoseHubbardCompanion";
 import { DimerSchematic } from "./DimerSchematic";
 import { BoseChainLab } from "./BoseChainLab";
+import { BoseChainQuenchLab } from "./BoseChainQuenchLab";
 
 /** Bounded experimental pane; the Atlas entry remains reference-only. */
-export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onOpenCompanion, onOpenTheory, preferredRun }: { ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onViewChainScene?: (runId: string, stateIndex: number) => void; onOpenCompanion?:()=>void; onOpenTheory?:(runId?:string)=>void; preferredRun?: {runId?: string; nonce: number} | null }) {
+export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onViewQuenchScene, onOpenCompanion, onOpenTheory, preferredRun }: { ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onViewChainScene?: (runId: string, stateIndex: number) => void; onViewQuenchScene?: (runId: string, sampleIndex: number) => void; onOpenCompanion?:()=>void; onOpenTheory?:(runId?:string)=>void; preferredRun?: {runId?: string; nonce: number} | null }) {
   const [particles, setParticles] = useState("2");
   const [interaction, setInteraction] = useState("2");
   const [saved, setSaved] = useState<BoseHubbardRunSummary[]>([]);
@@ -14,6 +15,7 @@ export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onOpenCom
   const [stateIndex, setStateIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [chainRevision, setChainRevision] = useState(0);
   useEffect(() => {
     let active = true;
     void window.quantum.listBoseHubbardRuns()
@@ -85,6 +87,7 @@ export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onOpenCom
       Open N={item.particles}, U/J={item.interactionRatio} · {item.computedAt}
     </button>)}</div>}
     <BoseHubbardCompanion />
-    <BoseChainLab ready={ready} onViewScene={onViewChainScene}/>
+    <BoseChainLab ready={ready} onViewScene={onViewChainScene} onSaved={()=>setChainRevision(value=>value+1)}/>
+    <BoseChainQuenchLab ready={ready} onViewScene={onViewQuenchScene} chainRevision={chainRevision}/>
   </section>;
 }

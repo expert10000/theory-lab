@@ -1929,6 +1929,59 @@ h1 {
 .dimer-evidence-panel [data-testid="dimer-theory-result"] { margin-top: 18px; padding: 16px 18px; border-left: 3px solid #e3bb7d; border-radius: 4px; background: #203238; }
 .dimer-evidence-panel [data-testid="dimer-theory-result"] code { overflow-wrap: anywhere; }
 .dimer-lab { border-color: #947552; background: linear-gradient(140deg, #243531, #172d30 66%); box-shadow: inset 4px 0 #e0b971; }
+.bhq-lab { margin-top: 28px; padding: 22px; border: 1px solid #536d75; border-radius: 12px; background: radial-gradient(circle at 92% 0%, #214c55 0, transparent 34%), linear-gradient(145deg, #142c34, #102029 70%); box-shadow: inset 4px 0 #78d6bb, 0 16px 45px #07151b55; }
+.bhq-hero { display: flex; justify-content: space-between; gap: 24px; align-items: center; }
+.bhq-hero h4 { margin: 6px 0 10px; font-size: clamp(20px, 2.2vw, 30px); color: #f2f5ed; font-weight: 600; letter-spacing: -.5px; }
+.bhq-hero p:not(.eyebrow) { max-width: 760px; color: #bcd1d4; line-height: 1.6; }
+.bhq-hero-mark { display: flex; align-items: center; gap: 15px; flex: none; color: #f2bf80; font: 600 25px Georgia, serif; }
+.bhq-hero-mark span { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid #6d8e8d; border-radius: 50%; background: #183841; box-shadow: 0 0 24px #4bc7c422; }
+.bhq-hero-mark b { color: #79d9c1; font-family: "Segoe UI", sans-serif; }
+.bhq-controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 20px 0 10px; padding: 16px; border-radius: 10px; background: #0b1d26aa; border: 1px solid #2d4a52; }
+.bhq-controls label { display: flex; flex-direction: column; gap: 6px; color: #a7c6c9; font-size: 11px; font-weight: 650; letter-spacing: .4px; }
+.bhq-controls select, .bhq-controls input { min-height: 34px; max-width: 260px; padding: 6px 9px; border: 1px solid #4b6c74; border-radius: 6px; color: #eaf7f5; background: #102a33; }
+.bhq-controls input { max-width: 105px; }
+.bhq-controls button { min-height: 34px; }
+.bhq-scope, .bhq-frame-note { color: #9cb5bd; font-size: 11px; line-height: 1.5; }
+.bhq-receipt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 20px 0 12px; }
+.bhq-receipt > div { min-width: 0; padding: 12px 14px; border: 1px solid #34525b; border-radius: 8px; background: #0e252e; }
+.bhq-receipt span, .bhq-diagnostics small { display: block; color: #81aeb7; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.bhq-receipt strong { display: block; margin: 7px 0; color: #e9f6f3; font-family: Consolas, monospace; overflow-wrap: anywhere; }
+.bhq-receipt small { color: #8aa6ac; overflow-wrap: anywhere; }
+.bhq-diagnostics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.bhq-diagnostics > div { padding: 14px; border-radius: 8px; background: #193843; border: 1px solid #3b6270; }
+.bhq-diagnostics strong { display: block; margin-top: 7px; color: #f4d3a3; font-size: 18px; font-variant-numeric: tabular-nums; }
+.bhq-visual { padding: 16px; border: 1px solid #34525b; border-radius: 10px; background: #10242c; margin-bottom: 14px; }
+.bhq-visual-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 14px; }
+.bhq-visual-heading span { color: #8ebac0; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
+.bhq-visual-heading h5 { margin: 5px 0 0; font-size: 18px; color: #eaf5f0; }
+.bhq-visual-heading > strong { font-size: 22px; color: #f5ca8d; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bhq-visual-heading > strong small { font-size: 11px; color: #a9bdc3; }
+.bhq-plot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bhq-chart-card { min-width: 0; padding: 12px; border: 1px solid #32515c; border-radius: 8px; background: #0d1c25; }
+.bhq-chart-title { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.bhq-chart-title strong { color: #dcefea; font-size: 13px; }
+.bhq-chart-title small { color: #91adb4; font-size: 10px; }
+.bhq-chart-card svg { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.bhq-chart-card svg text { fill: #88a4ad; font: 11px "Segoe UI", sans-serif; }
+.bhq-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #b5ced0; font-size: 10px; }
+.bhq-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bhq-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.bhq-legend strong { color: #e7f5f2; font-variant-numeric: tabular-nums; }
+.bhq-chain-diagram { display: flex; align-items: center; justify-content: center; gap: 0; min-height: 138px; margin: 14px 0; padding: 13px 20px; border: 1px solid #34515b; border-radius: 9px; background: linear-gradient(180deg, #132e36, #0d2028); }
+.bhq-site { flex: none; min-width: 74px; text-align: center; }
+.bhq-site-orb { display: grid; place-items: center; width: 68px; height: 68px; border: 3px solid; border-radius: 50%; margin: auto; background: #142b34; color: #eef9f4; font-variant-numeric: tabular-nums; }
+.bhq-site-orb strong { font-size: 17px; }
+.bhq-site small { display: block; margin-top: 10px; color: #9bb8bf; font-size: 10px; letter-spacing: 1px; }
+.bhq-bond { min-width: 75px; flex: 1; max-width: 165px; text-align: center; }
+.bhq-bond > span { display: block; width: 100%; border-radius: 5px; box-shadow: 0 0 12px #7fcce955; }
+.bhq-bond small { display: block; margin-top: 8px; color: #a8bdc4; font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.bhq-scrubber { display: flex; align-items: center; gap: 10px; }
+.bhq-scrubber input[type=range] { flex: 1; min-width: 80px; accent-color: #79d9c1; }
+.bhq-scrubber span { color: #d3e8e4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bhq-saved { margin-top: 22px; padding-top: 12px; border-top: 1px solid #38555c; }
+.bhq-saved h5 { margin: 4px 0 10px; color: #e2f3ee; font-size: 15px; }
+@media (max-width: 1050px) { .bhq-plot-grid { grid-template-columns: 1fr; } }
+@media (max-width: 730px) { .bhq-hero { align-items: flex-start; } .bhq-hero-mark { display: none; } .bhq-receipt, .bhq-diagnostics { grid-template-columns: 1fr; } .bhq-chain-diagram { overflow-x: auto; justify-content: flex-start; } }
 .dimer-lab-header { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(270px, .9fr); gap: 18px; align-items: center; }
 .dimer-lab-header h4 { margin-top: 8px; color: #f0d09b; font-size: 22px; line-height: 1.2; }
 .dimer-lab-header p:not(.eyebrow) { color: #c2d2d1; line-height: 1.6; }
