@@ -11,7 +11,7 @@ pair qualification remain separate. This track does not expand the frozen Math3D
 
 The user-supplied Rb87 Quantum Companion chapters I–VIII are preserved as
 [source material](source-material/rb87-companion/README.md). Their proposed
-first working Atlas-to-scene Bose–Hubbard slice and supporting Theory library are tracked in the
+first working Atlas-to-scene Bose–Hubbard dimer and bounded static open-chain extension are tracked in the
 [Rb87 Companion roadmap](RB87_COMPANION_ROADMAP.md). This feature track is
 separate from QI-40 and Math3D 2.0 release qualification.
 

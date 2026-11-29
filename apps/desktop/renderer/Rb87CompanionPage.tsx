@@ -17,12 +17,12 @@ export function Rb87CompanionPage({ onOpenDimer, onOpenRuns, onOpenTheory, onOpe
   return <div className="companion-page" data-testid="rb87-companion-page">
     <section className="panel companion-hero">
       <p className="eyebrow">LIBRARY / RB87 QUANTUM COMPANION</p>
-      <h2>A two-site bosonic system you can calculate.</h2>
-      <p>The working example is a fixed-particle-number Bose–Hubbard dimer. Theory Lab diagonalizes its finite Hamiltonian, saves the result, and opens a selected eigenstate as a verified scene. The supplied chapters support the explanation below; the calculation happens in the Lab.</p>
+      <h2>A finite bosonic system you can calculate.</h2>
+      <p>Start with the fixed-particle-number Bose–Hubbard dimer, then extend it to three to five open sites in the Atlas lab. Theory Lab saves both calculations and opens selected eigenstates as verified scenes. The supplied chapters support the explanation below; the calculations happen in the Lab.</p>
       <div className="dynamics-actions">
-        <button type="button" className="run-button" data-testid="companion-open-dimer" onClick={onOpenDimer}>Open runnable dimer in Atlas ↗</button>
+        <button type="button" className="run-button" data-testid="companion-open-dimer" onClick={onOpenDimer}>Open dimer and chain in Atlas ↗</button>
         <button type="button" data-testid="companion-open-theory" onClick={onOpenTheory}>Read dimer Theory ↗</button>
-        <button type="button" data-testid="companion-open-runs" onClick={onOpenRuns}>View saved dimer runs ↗</button>
+        <button type="button" data-testid="companion-open-runs" onClick={onOpenRuns}>View saved Bose–Hubbard runs ↗</button>
       </div>
     </section>
     <Rb87ChapterOnePath onOpenOrbitals={onOpenOrbitals} />

@@ -12,6 +12,7 @@ from quantum_worker.engines.native_engine import availability as native_availabi
 from quantum_worker.engines.dynamiqs_engine import availability as dynamiqs_availability
 from quantum_worker.engines.many_body import quspin_availability, solve as many_body_solve
 from quantum_worker.engines.bose_hubbard import solve as bose_hubbard_solve
+from quantum_worker.engines.bose_chain import solve as bose_chain_solve
 from quantum_worker.engines.landau import solve as landau_solve
 from quantum_worker.engines.bdg_sector import solve as bdg_sector_solve
 from quantum_worker.engines.lattice_pairing import solve as lattice_pairing_solve
@@ -79,6 +80,8 @@ def resources():
     return result
 
 def dispatch(method, params):
+    if method == "quantum.boseChain":
+        return bose_chain_solve(params)
     if method == "quantum.ute2Edge":
         return ute2_edge_solve(params)
     if method == "quantum.ute2Topology":

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { QuantumBridge, RunSummary } from "../../../packages/contracts";
 import type { BoseHubbardBridge, BoseHubbardRunSummary } from "../../../packages/contracts/bose-hubbard";
+import type { BoseChainBridge, BoseChainRunSummary } from "../../../packages/contracts/bose-chain";
 import type { ScenePayload } from "../../../packages/quantum-scene";
 import type { SceneHandoffReceipt } from "../../../packages/quantum-scene/handoff";
 import { supportsScene } from "../../../packages/quantum-scene/from-result";
@@ -15,16 +16,20 @@ import {StreamViewer,type SceneStreamSource} from "../../../packages/quantum-3d/
 import {sceneFocusForLaunch,type SceneLaunch} from "./scene-bridge";
 import "../../../packages/quantum-3d/scene.css";
 
-export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
+export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns, setDimerRuns] = useState<BoseHubbardRunSummary[]>([]);
+  const [chainRuns, setChainRuns] = useState<BoseChainRunSummary[]>([]);
+  const [chainRunId, setChainRunId] = useState(launch?.source==="bose_chain"?launch.runId:"");
+  const [chainStateIndex, setChainStateIndex] = useState(launch?.source==="bose_chain"?launch.stateIndex??0:0);
   const [dimerRunId, setDimerRunId] = useState(launch?.source==="bose_hubbard"?launch.runId:"");
   const [dimerStateIndex, setDimerStateIndex] = useState(launch?.stateIndex??0);
-  const [runId, setRunId] = useState(launch?.source==="bose_hubbard"?"":launch?.runId??"");
+  const [runId, setRunId] = useState(launch?.source?"":launch?.runId??"");
   const [savedPayload, setPayload] = useState<ScenePayload | null>(null);
   const [dimerPayload, setDimerPayload] = useState<ScenePayload | null>(null);
+  const [chainPayload, setChainPayload] = useState<ScenePayload | null>(null);
   const [imported, setImported] = useState<ScenePayload | null>(null);
-  const [source, setSource] = useState<"saved" | "bose_hubbard" | "bundle" | "example"|"stream">(launch?.source??"saved");
+  const [source, setSource] = useState<"saved" | "bose_hubbard" | "bose_chain" | "bundle" | "example"|"stream">(launch?.source??"saved");
   const [stream,setStream]=useState<(SceneStreamSource&{id:string})|null>(null);
   const [example, setExample] = useState<{
     request: SceneExampleRequest;
@@ -40,12 +45,14 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       ? (example?.payload ?? null)
       : source === "bundle"
         ? imported
-        : source === "bose_hubbard" ? dimerPayload : savedPayload;
+        : source === "bose_hubbard" ? dimerPayload : source === "bose_chain" ? chainPayload : savedPayload;
+  const selectedChain = chainRuns.find(row => row.runId === chainRunId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [handoff,setHandoff]=useState<SceneHandoffReceipt|null>(null);
   const sequence = useRef(0);
   const dimerSequence = useRef(0);
+  const chainSequence = useRef(0);
   async function refresh() {
     try {
       const values = (await bridge.listRuns()).filter((r) =>
@@ -55,6 +62,9 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       const dimers = await bridge.listBoseHubbardRuns();
       setDimerRuns(dimers);
       setDimerRunId(current => dimers.some(row=>row.runId===current)?current:dimers[0]?.runId??"");
+      const chains = await bridge.listBoseChainRuns();
+      setChainRuns(chains);
+      setChainRunId(current => chains.some(row=>row.runId===current)?current:chains[0]?.runId??"");
       setRunId((current) =>
         values.some((r) => r.runId === current)
           ? current
@@ -72,6 +82,9 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     if (launch.source==="bose_hubbard") {
       setDimerRunId(launch.runId);setDimerStateIndex(launch.stateIndex??0);
       setSource("bose_hubbard");setIntent(null);
+    } else if (launch.source==="bose_chain") {
+      setChainRunId(launch.runId);setChainStateIndex(launch.stateIndex??0);
+      setSource("bose_chain");setIntent(null);
     } else {
       setRunId(launch.runId);setSavedView(launch.view);setSource("saved");setIntent(launch);
     }
@@ -116,6 +129,18 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       .finally(() => { if (request===dimerSequence.current) setBusy(false); });
     return () => { dimerSequence.current++; };
   },[bridge,dimerRunId,dimerStateIndex,source]);
+  useEffect(() => {
+    const request = ++chainSequence.current;
+    if (source !== "bose_chain") return;
+    setChainPayload(null); setHandoff(null); setMessage("");
+    if (!chainRunId) { setBusy(false); return; }
+    setBusy(true);
+    void bridge.getBoseChainScene(chainRunId,chainStateIndex)
+      .then(value => { if (request===chainSequence.current) setChainPayload(value); })
+      .catch(error => { if (request===chainSequence.current) setMessage(error instanceof Error?error.message:String(error)); })
+      .finally(() => { if (request===chainSequence.current) setBusy(false); });
+    return () => { chainSequence.current++; };
+  },[bridge,chainRunId,chainStateIndex,source]);
   async function importScene() {
     setBusy(true);
     setMessage("");
@@ -136,7 +161,9 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     const current = runId;
     setBusy(true);
     try {
-      const path = source === "bose_hubbard" && payload
+      const path = source === "bose_chain" && payload
+          ? await bridge.exportBoseChainScene(chainRunId,chainStateIndex,payload.scene.provenance.resultSha256)
+          : source === "bose_hubbard" && payload
           ? await bridge.exportBoseHubbardScene(dimerRunId,dimerStateIndex,payload.scene.provenance.resultSha256)
           :
         source === "example" && example
@@ -165,7 +192,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     finally{setBusy(false);}
   }
   async function openInMath3D() {
-    if ((source !== "saved" && source !== "bundle" && source !== "bose_hubbard") || !payload) return;
+    if ((source !== "saved" && source !== "bundle" && source !== "bose_hubbard" && source !== "bose_chain") || !payload) return;
     const current = runId, selectedView = savedView, sourceHash = payload.scene.provenance.resultSha256;
     setHandoff(null); setBusy(true); setMessage("");
     try {
@@ -179,6 +206,11 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       if (source === "bose_hubbard") {
         const directory = await bridge.openBoseHubbardInMath3D(dimerRunId,dimerStateIndex,sourceHash);
         setMessage(directory ? "Math3D launched with the verified dimer scene." : "Math3D launch cancelled");
+        return;
+      }
+      if (source === "bose_chain") {
+        const directory = await bridge.openBoseChainInMath3D(chainRunId,chainStateIndex,sourceHash);
+        setMessage(directory ? "Math3D launched with the verified chain scene." : "Math3D launch cancelled");
         return;
       }
       const receipt = await bridge.openInMath3D(current, selectedView, sourceHash);
@@ -269,11 +301,29 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
         <h2>One result. A portable scene.</h2>
         <p>
           Preview verified saved Bloch trajectories, SSH sublattices and bonds,
-          Ising magnetization, QWZ curvature, supplied SSH/QWZ bands, hydrogenic orbital fields and finite Bose–Hubbard dimer states.
+          Ising magnetization, QWZ curvature, supplied SSH/QWZ bands, hydrogenic orbital fields and finite Bose–Hubbard dimer and chain states.
           Export the scene and binary datasets as a new .qscene folder. A
           saved run can open directly in a local Math3D checkout after its bundle
           is written and verified. Choose the Math3D checkout once.
         </p>
+        <div className="scene-run-controls">
+          <label>Saved Bose–Hubbard chain
+            <select aria-label="Saved chain run" value={chainRunId} disabled={busy}
+              onChange={event=>{setChainRunId(event.target.value);setChainStateIndex(0);setSource("bose_chain");setIntent(null);}}>
+              {!chainRuns.length&&<option value="">No saved chain runs</option>}
+              {chainRunId&&!chainRuns.some(row=>row.runId===chainRunId)&&<option value={chainRunId}>Requested chain · {chainRunId.slice(-8)}</option>}
+              {chainRuns.map(row=><option key={row.runId} value={row.runId}>L={row.sites}, N={row.particles}, U/J={row.interactionRatio} · {new Date(row.computedAt).toLocaleString()}</option>)}
+            </select>
+          </label>
+          <label>Chain eigenstate
+            <select aria-label="Chain eigenstate" value={chainStateIndex} disabled={busy||!chainRunId}
+              onChange={event=>{setChainStateIndex(Number(event.target.value));setSource("bose_chain");setIntent(null);}}>
+              {Array.from({length:selectedChain?.sites===3&&selectedChain.particles===2?6:8},(_,index)=><option key={index} value={index}>{index}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={busy||!chainRunId} onClick={()=>{setSource("bose_chain");setIntent(null);}}>View chain scene</button>
+          {source==="bose_chain"&&<button type="button" onClick={onOpenDimer}>Back to Bose–Hubbard lab ↗</button>}
+        </div>
         <div className="scene-run-controls">
           <label>Saved Bose–Hubbard dimer
             <select aria-label="Saved dimer run" value={dimerRunId} disabled={busy}
@@ -338,7 +388,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
           <button data-testid="export-scene-stream" disabled={busy||source!=="saved"||!payload} onClick={()=>void exportScene("stream")}>Export chunked LOD bundle</button>
           <button data-testid="import-scene-stream" disabled={busy} onClick={()=>void importStream()}>Open chunked scene bundle</button>
           <button data-testid="prepare-scene-handoff" disabled={busy||source!=="saved"||!payload} onClick={()=>void prepareHandoff()}>Prepare verified external-viewer bundle</button>
-          <button data-testid="open-in-math3d" disabled={busy||!payload||(source!=="saved"&&source!=="bundle"&&source!=="bose_hubbard")} onClick={()=>void openInMath3D()}>Open in Math3D</button>
+          <button data-testid="open-in-math3d" disabled={busy||!payload||(source!=="saved"&&source!=="bundle"&&source!=="bose_hubbard"&&source!=="bose_chain")} onClick={()=>void openInMath3D()}>Open in Math3D</button>
           {source === "saved" && payload?.scene.provenance.model === "qwz" && <>
             <button data-testid="open-qwz-study-math3d" disabled={busy} onClick={() => void openQwzStudy("new")}>Open both QWZ views in new Math3D Project</button>
             <button data-testid="attach-qwz-study-math3d" disabled={busy} onClick={() => void openQwzStudy("attach")}>Attach both QWZ views to current Math3D Project</button>
@@ -417,7 +467,8 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
             ? "GEOMETRY FIXTURE · NO WORKER RUN"
             : source === "bundle"
               ? "IMPORTED BUNDLE · READ-ONLY · hashes verify integrity, not publisher identity"
-              : source === "bose_hubbard" ? "VERIFIED SAVED BOSE–HUBBARD DIMER · SCHEMATIC SITE POSITIONS" : "VERIFIED SAVED RUN · FINAL SCENE"}
+              : source === "bose_hubbard" ? "VERIFIED SAVED BOSE–HUBBARD DIMER · SCHEMATIC SITE POSITIONS"
+              : source === "bose_chain" ? "VERIFIED SAVED BOSE–HUBBARD CHAIN · SCHEMATIC SITE POSITIONS" : "VERIFIED SAVED RUN · FINAL SCENE"}
         </p>
       </div>
       {message && (

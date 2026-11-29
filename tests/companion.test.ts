@@ -105,7 +105,7 @@ test("Library page explains the executable dimer and links its checked sources",
     onOpenDimer:()=>{},onOpenRuns:()=>{},onOpenTheory:()=>{},onOpenOrbitals:()=>{},
   }));
   assert.match(markup,/LIBRARY \/ RB87 QUANTUM COMPANION/);
-  assert.match(markup,/Open runnable dimer in Atlas/);
+  assert.match(markup,/Open dimer and chain in Atlas/);
   assert.match(markup,/Read dimer Theory/);
   assert.match(markup,/From an electron orbital to a condensate/);
   assert.match(markup,/From coherence to a camera image/);
@@ -113,7 +113,7 @@ test("Library page explains the executable dimer and links its checked sources",
   assert.match(markup,/From site images to correlations/);
   assert.match(markup,/Different channels, different evidence/);
   assert.match(markup,/Two atoms, two sites: energy levels/);
-  assert.match(markup,/View saved dimer runs/);
+  assert.match(markup,/View saved Bose–Hubbard runs/);
   assert.match(markup,/<math /);
   assert.match(markup,/one open bond/);
   assert.match(markup,/not a thermodynamic superfluid–Mott transition/);

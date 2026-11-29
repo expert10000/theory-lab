@@ -20,6 +20,7 @@
     "test:worker": "node scripts/python.mjs -m unittest discover -s workers/quantum-python/tests -v",
     "test:desktop": "npm run build && node scripts/smoke.mjs",
     "test:bose-hubbard-desktop": "npm run build && node scripts/smoke-bose-hubbard.mjs",
+    "test:bose-chain-desktop": "npm run build && node scripts/smoke-bose-chain.mjs",
     "test:landau-desktop": "npm run build && node scripts/smoke-landau.mjs",
     "test:bdg-sector-desktop": "npm run build && node scripts/smoke-bdg-sector.mjs",
     "test:lattice-pairing-desktop": "npm run build && node scripts/smoke-lattice-pairing.mjs",

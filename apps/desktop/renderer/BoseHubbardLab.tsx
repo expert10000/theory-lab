@@ -3,9 +3,10 @@ import type { BoseHubbardResult, BoseHubbardRunSummary } from "../../../packages
 import { boseHubbardJob } from "../../../packages/models/bose-hubbard";
 import { BoseHubbardCompanion } from "./BoseHubbardCompanion";
 import { DimerSchematic } from "./DimerSchematic";
+import { BoseChainLab } from "./BoseChainLab";
 
 /** Bounded experimental pane; the Atlas entry remains reference-only. */
-export function BoseHubbardLab({ ready, onViewScene, onOpenCompanion, onOpenTheory, preferredRun }: { ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onOpenCompanion?:()=>void; onOpenTheory?:(runId?:string)=>void; preferredRun?: {runId?: string; nonce: number} | null }) {
+export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onOpenCompanion, onOpenTheory, preferredRun }: { ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onViewChainScene?: (runId: string, stateIndex: number) => void; onOpenCompanion?:()=>void; onOpenTheory?:(runId?:string)=>void; preferredRun?: {runId?: string; nonce: number} | null }) {
   const [particles, setParticles] = useState("2");
   const [interaction, setInteraction] = useState("2");
   const [saved, setSaved] = useState<BoseHubbardRunSummary[]>([]);
@@ -84,5 +85,6 @@ export function BoseHubbardLab({ ready, onViewScene, onOpenCompanion, onOpenTheo
       Open N={item.particles}, U/J={item.interactionRatio} · {item.computedAt}
     </button>)}</div>}
     <BoseHubbardCompanion />
+    <BoseChainLab ready={ready} onViewScene={onViewChainScene}/>
   </section>;
 }

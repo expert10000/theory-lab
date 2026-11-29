@@ -29,6 +29,7 @@ import { IsingStateStore } from "./ising-state";
 import {IsingQuenchStore} from "./ising-quench";
 import { QecRepetitionRunStore } from "./qec-repetition-runs";
 import { BoseHubbardRunStore } from "./bose-hubbard-runs";
+import { BoseChainRunStore } from "./bose-chain-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -39,6 +40,8 @@ import type { Ute2SceneKind } from "../../../packages/quantum-scene/ute2";
 import { listCompanionChapters, verifiedCompanionPath } from "./companion";
 import { assertBoseHubbardJob, isBoseHubbardResult } from "../../../packages/contracts/bose-hubbard";
 import { consistentBoseHubbardResult } from "../../../packages/models/bose-hubbard";
+import { assertBoseChainJob, isBoseChainResult } from "../../../packages/contracts/bose-chain";
+import { consistentBoseChainResult } from "../../../packages/models/bose-chain";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
 import { assertBdGSectorJob, isBdGSectorResult } from "../../../packages/contracts/bdg-sector";
@@ -119,6 +122,7 @@ app.whenReady().then(() => {
     (saved, resultSha256) => integrationBus?.publishRun(saved.runId, resultSha256, saved.model), sharedStore);
   const qecRuns = new QecRepetitionRunStore(join(app.getPath("userData"), "qec-repetition-runs"));
   const boseHubbardRuns = new BoseHubbardRunStore(join(app.getPath("userData"), "bose-hubbard-runs"));
+  const boseChainRuns = new BoseChainRunStore(join(app.getPath("userData"), "bose-chain-runs"));
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -277,6 +281,29 @@ app.whenReady().then(() => {
     if (typeof runId !== "string") throw new Error("Invalid dimer run ID");
     return boseHubbardRuns.get(runId);
   });
+  ipcMain.handle("quantum:bose-chain-run", async (event, value: unknown) => {
+    trusted(event);
+    assertBoseChainJob(value);
+    if (worker.status.state !== "READY" || !worker.status.capabilities?.engines.native.available)
+      throw new Error("Native worker is not ready");
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try {
+      const output = await worker.request("quantum.boseChain", value, 60000);
+      if (!isBoseChainResult(output) || !consistentBoseChainResult(value, output))
+        throw new Error("Worker returned an invalid Bose–Hubbard chain result");
+      await boseChainRuns.record(value, output);
+      return output;
+    } finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-bose-chain-runs", event => {
+    trusted(event); return boseChainRuns.list();
+  });
+  ipcMain.handle("quantum:get-bose-chain-run", (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid chain run ID");
+    return boseChainRuns.get(runId);
+  });
   ipcMain.handle("quantum:list-companion-chapters", event => {
     trusted(event); return listCompanionChapters(companionRoot);
   });
@@ -344,6 +371,48 @@ app.whenReady().then(() => {
     if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
       throw new Error("Dimer handoff source changed");
     await checkedDimerScene(runId, stateIndex, preview.scene.provenance.resultSha256);
+    await launchMath3D(target, directory);
+    return directory;
+  });
+  const checkedChainScene = async (runId: unknown, stateIndex: unknown, expectedHash?: unknown) => {
+    if (typeof runId !== "string" || !Number.isInteger(stateIndex) ||
+        (stateIndex as number) < 0 || (stateIndex as number) > 7)
+      throw new Error("Invalid chain scene selection");
+    if (expectedHash !== undefined && (typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash)))
+      throw new Error("Invalid expected chain source hash");
+    const payload = await boseChainRuns.scene(runId, stateIndex as number);
+    if (expectedHash !== undefined && payload.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Chain source changed after scene preview");
+    return payload;
+  };
+  ipcMain.handle("quantum:bose-chain-scene", (event, runId: unknown, stateIndex: unknown) => {
+    trusted(event); return checkedChainScene(runId, stateIndex);
+  });
+  ipcMain.handle("quantum:export-bose-chain-scene", async (event, runId: unknown, stateIndex: unknown, expectedHash: unknown) => {
+    trusted(event);
+    if (typeof expectedHash !== "string") throw new Error("Expected chain source hash is required");
+    const preview = await checkedChainScene(runId, stateIndex, expectedHash);
+    const selection = await dialog.showOpenDialog({ title: "Choose parent folder for a verified chain scene", properties: ["openDirectory"] });
+    if (selection.canceled || !selection.filePaths[0]) return null;
+    const payload = await checkedChainScene(runId, stateIndex, preview.scene.provenance.resultSha256);
+    return writeSceneBundle(payload, selection.filePaths[0]);
+  });
+  ipcMain.handle("quantum:open-bose-chain-in-math3d", async (event, runId: unknown, stateIndex: unknown, expectedHash: unknown) => {
+    trusted(event);
+    if (typeof expectedHash !== "string") throw new Error("Expected chain source hash is required");
+    const preview = await checkedChainScene(runId, stateIndex, expectedHash);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+    const target = await chooseMath3DTarget(win);
+    if (!target) return null;
+    const payload = await checkedChainScene(runId, stateIndex, preview.scene.provenance.resultSha256);
+    const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+    await mkdir(parent, { recursive: true });
+    const directory = await writeSceneBundle(payload, parent);
+    const reopened = await readSceneBundle(directory);
+    if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
+      throw new Error("Chain handoff source changed");
+    await checkedChainScene(runId, stateIndex, preview.scene.provenance.resultSha256);
     await launchMath3D(target, directory);
     return directory;
   });
