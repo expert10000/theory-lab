@@ -10,6 +10,7 @@ import { BoseChainQuenchRunStore } from "../apps/desktop/main/bose-chain-quench-
 import { BoseChainOpenRunStore } from "../apps/desktop/main/bose-chain-open-runs";
 import { BoseChainTrajectoryRunStore } from "../apps/desktop/main/bose-chain-trajectory-runs";
 import { BoseChainObservationRunStore } from "../apps/desktop/main/bose-chain-observation-runs";
+import { BoseChainPhotonProxyRunStore } from "../apps/desktop/main/bose-chain-photon-proxy-runs";
 import { boseChainJob } from "../packages/models/bose-chain";
 import { boseChainQuenchJob } from "../packages/models/bose-chain-quench";
 import { boseChainOpenJob, isBoseChainOpenResult } from "../packages/contracts/bose-chain-open";
@@ -19,6 +20,8 @@ import { isBoseChainTrajectoryRequest } from "../packages/contracts/bose-chain-t
 import { boseChainTrajectories, consistentBoseChainTrajectories } from "../packages/models/bose-chain-trajectory";
 import { isBoseChainObservationRequest } from "../packages/contracts/bose-chain-observation";
 import { boseChainObservations, consistentBoseChainObservations, numberResponse, parityResponse } from "../packages/models/bose-chain-observation";
+import { isBoseChainPhotonProxyRequest } from "../packages/contracts/bose-chain-photon-proxy";
+import { boseChainPhotonProxy, consistentBoseChainPhotonProxy, photonCountProbabilities } from "../packages/models/bose-chain-photon-proxy";
 
 test("trajectory request has bounded seed and path count", () => {
   const request = {sourceRunId:"source",sourceResultSha256:"a".repeat(64),sampleIndex:2,
@@ -44,6 +47,19 @@ test("bounded detector response preserves probability and parity ambiguity", () 
   assert.equal(isBoseChainObservationRequest({...request,sampleIndices:[10,0]}),false);
   assert.equal(isBoseChainObservationRequest({...request,sampleIndices:[0,1,2,3,4,5]}),false);
   assert.equal(isBoseChainObservationRequest({...request,falsePositive:.21}),false);
+});
+test("bounded photon-count proxy has normalized Poisson bins and source limits",()=>{
+  assert.equal(photonCountProbabilities(0)[0],1);
+  const p=photonCountProbabilities(3);
+  assert.ok(Math.abs(p[0]-Math.exp(-3))<1e-15);
+  assert.ok(Math.abs(p[1]-3*Math.exp(-3))<1e-15);
+  assert.ok(Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-13);
+  const request={trajectoryRunId:"traj",trajectoryResultSha256:"a".repeat(64),sampleIndices:[0,10,20],
+    seed:3001,signal:4,background:.2};
+  assert.ok(isBoseChainPhotonProxyRequest(request));
+  assert.equal(isBoseChainPhotonProxyRequest({...request,signal:8.1}),false);
+  assert.equal(isBoseChainPhotonProxyRequest({...request,background:-.1}),false);
+  assert.equal(isBoseChainPhotonProxyRequest({...request,sampleIndices:[20,10]}),false);
 });
 
 test("verified three-site loss paths replay, preserve conditional norms, and agree with Lindblad", async () => {
@@ -155,6 +171,49 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     }
     assert.throws(()=>boseChainObservations(result,"0".repeat(64),observationRequest,
       "wrong-parent","2026-11-30T00:00:00.000Z"),/source trajectory changed/);
+    const photonRequest={trajectoryRunId:result.runId,trajectoryResultSha256:trajectorySummary.resultSha256,
+      sampleIndices:[0,10,20],seed:3001,signal:4,background:.2};
+    const photon=boseChainPhotonProxy(result,trajectorySummary.resultSha256,photonRequest,
+      "photon-run","2026-11-30T00:00:00.000Z");
+    assert.equal(photon.samples.length,3);
+    assert.ok(photon.uncertainty.largestNormalizedDeviation<=1);
+    for(const frame of photon.samples){
+      assert.equal(frame.shots.length,256);
+      for(const shot of frame.shots){
+        assert.equal(shot.latentOccupation.reduce((a,b)=>a+b,0),shot.particles);
+        assert.ok([...shot.numberCounts,...shot.parityCounts].every(n=>Number.isInteger(n)&&n>=0&&n<=48));
+        assert.ok(Math.abs(shot.numberPosterior.reduce((a,b)=>a+b,0)-1)<1e-12);
+        assert.ok(Math.abs(shot.parityPosterior.reduce((a,b)=>a+b,0)-1)<1e-12);
+      }
+      for(const mode of ["number","parity"] as const)
+        for(const row of frame.predicted[mode])assert.ok(Math.abs(row.reduce((a,b)=>a+b,0)-1)<1e-10);
+    }
+    const firstN2=photon.samples[0].shots.find(shot=>shot.particles===2)!;
+    const firstState=result.trajectories[firstN2.trajectoryIndex].samples[0];
+    const prior=firstState.amplitudesRe.map((re,k)=>re*re+firstState.amplitudesIm[k]**2);
+    assert.ok(Math.abs(firstN2.parityPosterior[0]*prior[2]-firstN2.parityPosterior[2]*prior[0])<1e-12);
+    assert.deepEqual(boseChainPhotonProxy(result,trajectorySummary.resultSha256,photonRequest,
+      "photon-run","2026-11-30T00:00:00.000Z"),photon);
+    const photons=new BoseChainPhotonProxyRunStore(join(root,"photons"),trajectories);
+    await photons.record(photonRequest,photon);
+    assert.deepEqual((await photons.get(photon.runId)).samples,photon.samples);
+    assert.equal((await photons.list()).length,1);
+    const photonFile=join(root,"photons",photon.runId,"result.json");
+    const photonManifestFile=join(root,"photons",photon.runId,"manifest.json");
+    const originalPhoton=await readFile(photonFile),originalPhotonManifest=await readFile(photonManifestFile);
+    const forgedPhoton=JSON.parse(originalPhoton.toString("utf8"));
+    forgedPhoton.samples[0].shots[0].parityPosterior[0]+=.1;
+    const forgedPhotonText=JSON.stringify(forgedPhoton,null,2)+"\n";
+    await writeFile(photonFile,forgedPhotonText);
+    const photonManifest=JSON.parse(originalPhotonManifest.toString("utf8"));
+    photonManifest.resultSha256=createHash("sha256").update(forgedPhotonText).digest("hex");
+    await writeFile(photonManifestFile,JSON.stringify(photonManifest,null,2)+"\n");
+    await assert.rejects(photons.get(photon.runId),/scientific replay/);
+    await writeFile(photonFile,originalPhoton);await writeFile(photonManifestFile,originalPhotonManifest);
+    assert.ok(consistentBoseChainPhotonProxy(result,trajectorySummary.resultSha256,photon));
+    const dark=boseChainPhotonProxy(result,trajectorySummary.resultSha256,
+      {...photonRequest,sampleIndices:[0],signal:0,background:0},"photon-dark","2026-11-30T00:00:00.000Z");
+    assert.ok(dark.samples[0].shots.every(shot=>shot.numberCounts.every(n=>n===0)&&shot.parityCounts.every(n=>n===0)));
     const zeroRequest = {...openRequest,rate:0};
     const zeroJob = boseChainOpenJob(quench,quenchSummary.resultSha256,zeroRequest,"traj-zero-loss");
     const zeroBaseline = await worker.request("quantum.boseChainOpen",zeroJob,60000);
@@ -171,5 +230,6 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     await writeFile(parentFile,JSON.stringify(parentChanged,null,2)+"\n");
     assert.deepEqual(await trajectories.list(),[]);
     assert.deepEqual(await observations.list(),[]);
+    assert.deepEqual(await photons.list(),[]);
   } finally { await worker.stop(); await rm(root,{recursive:true,force:true}); }
 });
