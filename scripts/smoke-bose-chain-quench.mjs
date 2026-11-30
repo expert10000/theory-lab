@@ -99,6 +99,39 @@ try {
   await page.getByLabel("Photon proxy path").fill("1");
   if(process.env.QLAB_PHOTON_CAPTURE)
     await page.getByTestId("bose-chain-photon-proxy-visual").screenshot({path:process.env.QLAB_PHOTON_CAPTURE});
+  await page.getByRole("group",{name:"Chain image sample times"}).getByRole("button",{name:"6",exact:true}).click();
+  await page.getByRole("group",{name:"Chain image sample times"}).getByRole("button",{name:"11",exact:true}).click();
+  await page.getByTestId("run-bose-chain-image").click();
+  await page.getByTestId("bose-chain-image-result").waitFor({timeout:45000});
+  const [imageSummary]=await page.evaluate(()=>window.quantum.listBoseChainImages());
+  assert.equal(imageSummary.trajectoryRunId,trajectorySummary.runId);
+  const image=await page.evaluate(id=>window.quantum.getBoseChainImage(id),imageSummary.runId);
+  assert.deepEqual(image.samples.map(row=>row.sampleIndex),[0,5,20]);
+  assert.equal(image.response.pixels,9);
+  assert.equal(image.samples[0].shots.length,256);
+  assert.ok(image.uncertainty.largestNormalizedDeviation<=1);
+  await page.getByLabel("Chain image saved time").selectOption("2");
+  await page.getByLabel("Chain image path").fill("1");
+  await page.getByTestId("bose-chain-image-visual").getByRole("button",{name:"Parity image"}).click();
+  const imageLayout=await page.getByTestId("bose-chain-image-visual").evaluate(element=>({
+    edge:element.getBoundingClientRect().right,
+    card:element.querySelector(".bhi-image-grid article:last-child").getBoundingClientRect().right,
+    scroll:element.scrollWidth,client:element.clientWidth}));
+  assert.ok(imageLayout.card<=imageLayout.edge+1 && imageLayout.scroll<=imageLayout.client+1,
+    `Synthetic image cards overflow their pane: ${JSON.stringify(imageLayout)}`);
+  const stripLayout=await page.getByTestId("bose-chain-image-visual").evaluate(element=>{
+    const card=element.querySelector(".bhi-image-grid article:first-child");
+    const strip=card.querySelector(".bhi-strip"),pixel=strip.querySelector("i"),count=strip.querySelector("strong");
+    return {stripTop:strip.getBoundingClientRect().top,stripBottom:strip.getBoundingClientRect().bottom,
+      pixelTop:pixel.getBoundingClientRect().top,pixelBottom:pixel.getBoundingClientRect().bottom,
+      countTop:count.getBoundingClientRect().top,textTop:card.querySelector("p").getBoundingClientRect().top};
+  });
+  assert.ok(stripLayout.stripBottom<=stripLayout.textTop+1 &&
+    stripLayout.pixelTop>=stripLayout.stripTop-1 && stripLayout.pixelBottom<=stripLayout.stripBottom+1 &&
+    stripLayout.countTop>=stripLayout.stripTop-1,
+    `Synthetic pixel counts overlap their label: ${JSON.stringify(stripLayout)}`);
+  if(process.env.QLAB_IMAGE_CAPTURE)
+    await page.getByTestId("bose-chain-image-visual").locator(".bhi-image-grid").screenshot({path:process.env.QLAB_IMAGE_CAPTURE});
   if (process.env.QLAB_TRAJECTORY_CAPTURE)
     await page.getByTestId("bose-chain-trajectory-visual").screenshot({path:process.env.QLAB_TRAJECTORY_CAPTURE});
   await page.getByLabel("Trajectory index").fill("1");
@@ -135,7 +168,11 @@ try {
   await page.getByTestId("bose-chain-observation-result").waitFor();
   await page.getByTestId("bose-chain-photon-proxy-lab").getByRole("button",{name:/Open seed 3001/}).click();
   await page.getByTestId("bose-chain-photon-proxy-result").waitFor();
+  await page.getByTestId("bose-chain-image-lab").getByRole("button",{name:/Open seed 7001/}).click();
+  await page.getByTestId("bose-chain-image-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-image-run").getByRole("button",{name:"Inspect saved pixel strips"}).click();
+  await page.getByTestId("chain-image-runs").getByTestId("bose-chain-image-visual").waitFor();
   await page.getByTestId("saved-chain-photon-proxy-run").getByRole("button",{name:"Inspect saved photon proxy"}).click();
   await page.getByTestId("chain-photon-proxy-runs").getByTestId("bose-chain-photon-proxy-visual").waitFor();
   await page.getByTestId("saved-chain-observation-run").getByRole("button",{name:"Inspect saved observations"}).click();
@@ -158,6 +195,7 @@ try {
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainObservations(id),observationSummary.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainPhotonProxy(id),photonSummary.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainImage(id),imageSummary.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
@@ -165,7 +203,8 @@ try {
   await page.getByTestId("saved-chain-trajectory-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-observation-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-photon-proxy-run").waitFor({state:"hidden"});
-  console.log(`Bose–Hubbard quench, trajectory, observation and photon proxy desktop paths verified: ${summary.runId}`);
+  await page.getByTestId("saved-chain-image-run").waitFor({state:"hidden"});
+  console.log(`Bose–Hubbard quench, trajectory, observation, photon proxy and image paths verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();
   await rm(profile,{recursive:true,force:true});

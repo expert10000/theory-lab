@@ -31,6 +31,10 @@ parity-sensitive Poisson counts, exact count likelihoods and posterior finite-Fo
 weights from selected trajectory frames. It shows which occupations synthetic
 counts support while keeping scattering backaction and physical fluorescence
 apparatus outside the model.
+A separate synthetic nine-pixel strip spreads each site's number or parity signal
+through a normalized Gaussian kernel. Seeded pixel counts and exact finite-Fock
+posteriors are saved against the verified trajectory; the images remain schematic
+and contain no optical calibration or scattering backaction.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.
