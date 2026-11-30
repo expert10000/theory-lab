@@ -54,6 +54,9 @@ test("bounded photon-count proxy has normalized Poisson bins and source limits",
   assert.ok(Math.abs(p[0]-Math.exp(-3))<1e-15);
   assert.ok(Math.abs(p[1]-3*Math.exp(-3))<1e-15);
   assert.ok(Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-13);
+  const edge=photonCountProbabilities(18);
+  assert.ok(edge.every(value=>value>=0));
+  assert.ok(Math.abs(edge.reduce((a,b)=>a+b,0)-1)<1e-12);
   const request={trajectoryRunId:"traj",trajectoryResultSha256:"a".repeat(64),sampleIndices:[0,10,20],
     seed:3001,signal:4,background:.2};
   assert.ok(isBoseChainPhotonProxyRequest(request));

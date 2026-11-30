@@ -79,6 +79,26 @@ try {
   await page.getByLabel("Observation path").fill("1");
   if(process.env.QLAB_OBSERVATION_CAPTURE)
     await page.getByTestId("bose-chain-observation-visual").screenshot({path:process.env.QLAB_OBSERVATION_CAPTURE});
+  await page.getByRole("group",{name:"Photon proxy sample times"}).getByRole("button",{name:"6",exact:true}).click();
+  await page.getByRole("group",{name:"Photon proxy sample times"}).getByRole("button",{name:"11",exact:true}).click();
+  await page.getByTestId("run-bose-chain-photon-proxy").click();
+  await page.getByTestId("bose-chain-photon-proxy-result").waitFor({timeout:45000});
+  const [photonSummary]=await page.evaluate(()=>window.quantum.listBoseChainPhotonProxies());
+  assert.equal(photonSummary.trajectoryRunId,trajectorySummary.runId);
+  const photon=await page.evaluate(id=>window.quantum.getBoseChainPhotonProxy(id),photonSummary.runId);
+  assert.deepEqual(photon.samples.map(row=>row.sampleIndex),[0,5,20]);
+  assert.equal(photon.samples[0].shots.length,256);
+  assert.ok(photon.uncertainty.largestNormalizedDeviation<=1);
+  const photonLayout=await page.getByTestId("bose-chain-photon-proxy-visual").evaluate(element=>({
+    edge:element.getBoundingClientRect().right,
+    card:element.querySelector(".bhp-stages article:last-child").getBoundingClientRect().right,
+    scroll:element.scrollWidth,client:element.clientWidth}));
+  assert.ok(photonLayout.card<=photonLayout.edge+1 && photonLayout.scroll<=photonLayout.client+1,
+    `Photon proxy cards overflow their pane: ${JSON.stringify(photonLayout)}`);
+  await page.getByLabel("Photon proxy saved time").selectOption("2");
+  await page.getByLabel("Photon proxy path").fill("1");
+  if(process.env.QLAB_PHOTON_CAPTURE)
+    await page.getByTestId("bose-chain-photon-proxy-visual").screenshot({path:process.env.QLAB_PHOTON_CAPTURE});
   if (process.env.QLAB_TRAJECTORY_CAPTURE)
     await page.getByTestId("bose-chain-trajectory-visual").screenshot({path:process.env.QLAB_TRAJECTORY_CAPTURE});
   await page.getByLabel("Trajectory index").fill("1");
@@ -113,7 +133,11 @@ try {
   await page.getByTestId("bose-chain-trajectory-result").waitFor();
   await page.getByTestId("bose-chain-observation-lab").getByRole("button",{name:/Open seed 2087/}).click();
   await page.getByTestId("bose-chain-observation-result").waitFor();
+  await page.getByTestId("bose-chain-photon-proxy-lab").getByRole("button",{name:/Open seed 3001/}).click();
+  await page.getByTestId("bose-chain-photon-proxy-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-photon-proxy-run").getByRole("button",{name:"Inspect saved photon proxy"}).click();
+  await page.getByTestId("chain-photon-proxy-runs").getByTestId("bose-chain-photon-proxy-visual").waitFor();
   await page.getByTestId("saved-chain-observation-run").getByRole("button",{name:"Inspect saved observations"}).click();
   await page.getByTestId("chain-observation-runs").getByTestId("bose-chain-observation-visual").waitFor();
   await page.getByTestId("saved-chain-trajectory-run").getByRole("button",{name:"Inspect saved trajectories"}).click();
@@ -133,13 +157,15 @@ try {
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainObservations(id),observationSummary.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainPhotonProxy(id),photonSummary.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-open-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-trajectory-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-observation-run").waitFor({state:"hidden"});
-  console.log(`Bose–Hubbard quench, loss trajectory and observation desktop paths verified: ${summary.runId}`);
+  await page.getByTestId("saved-chain-photon-proxy-run").waitFor({state:"hidden"});
+  console.log(`Bose–Hubbard quench, trajectory, observation and photon proxy desktop paths verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();
   await rm(profile,{recursive:true,force:true});

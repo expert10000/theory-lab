@@ -4,6 +4,7 @@ import type { BoseChainOpenSummary } from "../../../packages/contracts/bose-chai
 import type { BoseChainTrajectoryResult, BoseChainTrajectorySummary } from "../../../packages/contracts/bose-chain-trajectory";
 import { boseChainBasis } from "../../../packages/models/bose-chain";
 import { BoseChainObservationLab } from "./BoseChainObservationLab";
+import { BoseChainPhotonProxyLab } from "./BoseChainPhotonProxyLab";
 
 function path(values: number[], max: number) {
   return values.map((value, i) => `${i ? "L" : "M"}${36 + i * 540 / 20},${177 - 126 * value / max}`).join(" ");
@@ -96,7 +97,8 @@ export function BoseChainTrajectoryLab({ source, sourceHash, sampleIndex, openRu
       <p className="bht-empty">First save a three-site local one-body loss continuation of this frame above. Its verified Lindblad curves become the ensemble reference.</p>}
     {error&&<p role="alert">{error}</p>}
     {result&&baseline&&<div data-testid="bose-chain-trajectory-result"><p className="bht-receipt">Verified replay <code>{result.runId}</code> · seed {result.seed} · {result.trajectoryCount} paths · Lindblad parent <code>{result.baseline.runId}</code> · result SHA-256 <code>{selectedResult?.resultSha256}</code></p><BoseChainTrajectoryVisual key={result.runId} result={result} baseline={baseline}/>
-      {selectedResult&&<BoseChainObservationLab key={result.runId} trajectory={result} trajectoryHash={selectedResult.resultSha256}/>}</div>}
+      {selectedResult&&<BoseChainObservationLab key={result.runId} trajectory={result} trajectoryHash={selectedResult.resultSha256}/>}
+      {selectedResult&&<BoseChainPhotonProxyLab key={`photon:${result.runId}`} trajectory={result} trajectoryHash={selectedResult.resultSha256}/>}</div>}
     <div className="bht-saved"><h5>Saved trajectories of this frame</h5>{saved.length?<div className="dynamics-actions">{saved.map(row=><button type="button" key={row.runId} disabled={busy} onClick={()=>void open(row.runId)}>Open seed {row.seed}, {row.trajectoryCount} paths, g={row.rate} · {new Date(row.computedAt).toLocaleString()}</button>)}</div>:<p>None yet.</p>}</div>
   </section>;
 }

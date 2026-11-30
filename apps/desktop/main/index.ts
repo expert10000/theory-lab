@@ -35,6 +35,7 @@ import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
 import { BoseChainTrajectoryRunStore } from "./bose-chain-trajectory-runs";
 import { BoseChainObservationRunStore } from "./bose-chain-observation-runs";
+import { BoseChainPhotonProxyRunStore } from "./bose-chain-photon-proxy-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -56,6 +57,8 @@ import { isBoseChainTrajectoryRequest } from "../../../packages/contracts/bose-c
 import { boseChainTrajectories } from "../../../packages/models/bose-chain-trajectory";
 import { isBoseChainObservationRequest } from "../../../packages/contracts/bose-chain-observation";
 import { boseChainObservations } from "../../../packages/models/bose-chain-observation";
+import { isBoseChainPhotonProxyRequest } from "../../../packages/contracts/bose-chain-photon-proxy";
+import { boseChainPhotonProxy } from "../../../packages/models/bose-chain-photon-proxy";
 import { consistentBoseChainOpenResult } from "../../../packages/models/bose-chain-open";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
@@ -143,6 +146,7 @@ app.whenReady().then(() => {
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
   const boseChainTrajectoryRuns = new BoseChainTrajectoryRunStore(join(app.getPath("userData"), "bose-chain-trajectories"), boseChainQuenches, boseChainOpenRuns);
   const boseChainObservationRuns = new BoseChainObservationRunStore(join(app.getPath("userData"), "bose-chain-observations"), boseChainTrajectoryRuns);
+  const boseChainPhotonProxyRuns = new BoseChainPhotonProxyRunStore(join(app.getPath("userData"), "bose-chain-photon-proxies"), boseChainTrajectoryRuns);
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -439,6 +443,27 @@ app.whenReady().then(() => {
     trusted(event);
     if(typeof runId!=="string")throw new Error("Invalid observation run ID");
     return boseChainObservationRuns.get(runId);
+  });
+  ipcMain.handle("quantum:bose-chain-photon-proxy-run", async (event,request:unknown)=>{
+    trusted(event);
+    if(!isBoseChainPhotonProxyRequest(request))throw new Error("Invalid bounded photon proxy request");
+    if(running||evolution.isRunning)throw new Error("A calculation is already running");
+    running=true;
+    try{
+      const source=await boseChainTrajectoryRuns.verified(request.trajectoryRunId);
+      const result=boseChainPhotonProxy(source.result,source.resultSha256,request,
+        `bhp-${randomUUID()}`,new Date().toISOString());
+      await boseChainPhotonProxyRuns.record(request,result);
+      return result;
+    }finally{running=false;}
+  });
+  ipcMain.handle("quantum:list-bose-chain-photon-proxies",event=>{
+    trusted(event);return boseChainPhotonProxyRuns.list();
+  });
+  ipcMain.handle("quantum:get-bose-chain-photon-proxy",(event,runId:unknown)=>{
+    trusted(event);
+    if(typeof runId!=="string")throw new Error("Invalid photon proxy run ID");
+    return boseChainPhotonProxyRuns.get(runId);
   });
   ipcMain.handle("quantum:list-companion-chapters", event => {
     trusted(event); return listCompanionChapters(companionRoot);
