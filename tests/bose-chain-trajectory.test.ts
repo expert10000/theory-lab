@@ -22,6 +22,8 @@ import { isBoseChainObservationRequest } from "../packages/contracts/bose-chain-
 import { boseChainObservations, consistentBoseChainObservations, numberResponse, parityResponse } from "../packages/models/bose-chain-observation";
 import { isBoseChainPhotonProxyRequest } from "../packages/contracts/bose-chain-photon-proxy";
 import { boseChainPhotonProxy, consistentBoseChainPhotonProxy, photonCountProbabilities } from "../packages/models/bose-chain-photon-proxy";
+import { isBoseChainImageRequest } from "../packages/contracts/bose-chain-image";
+import { boseChainImage, chainImageKernel, chainImagePixelMeans, consistentBoseChainImage } from "../packages/models/bose-chain-image";
 
 test("trajectory request has bounded seed and path count", () => {
   const request = {sourceRunId:"source",sourceResultSha256:"a".repeat(64),sampleIndex:2,
@@ -63,6 +65,20 @@ test("bounded photon-count proxy has normalized Poisson bins and source limits",
   assert.equal(isBoseChainPhotonProxyRequest({...request,signal:8.1}),false);
   assert.equal(isBoseChainPhotonProxyRequest({...request,background:-.1}),false);
   assert.equal(isBoseChainPhotonProxyRequest({...request,sampleIndices:[20,10]}),false);
+});
+test("nine-pixel kernel conserves signal and bounds image requests",()=>{
+  const kernel=chainImageKernel(.75);
+  assert.equal(kernel.length,9);
+  for(let site=0;site<3;site++)assert.ok(Math.abs(kernel.reduce((sum,row)=>sum+row[site],0)-1)<1e-14);
+  const number=chainImagePixelMeans([0,0,2],kernel,4,.2,"number");
+  const parity=chainImagePixelMeans([0,0,2],kernel,4,.2,"parity");
+  assert.ok(Math.abs(number.reduce((a,b)=>a+b,0)-(8+9*.2))<1e-13);
+  assert.ok(Math.abs(parity.reduce((a,b)=>a+b,0)-9*.2)<1e-13);
+  const request={trajectoryRunId:"traj",trajectoryResultSha256:"a".repeat(64),
+    sampleIndices:[0,10,20],seed:5001,signal:4,background:.2,sigma:.75};
+  assert.ok(isBoseChainImageRequest(request));
+  assert.equal(isBoseChainImageRequest({...request,sigma:2}),false);
+  assert.equal(isBoseChainImageRequest({...request,sampleIndices:[20,10]}),false);
 });
 
 test("verified three-site loss paths replay, preserve conditional norms, and agree with Lindblad", async () => {
@@ -217,6 +233,37 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     const dark=boseChainPhotonProxy(result,trajectorySummary.resultSha256,
       {...photonRequest,sampleIndices:[0],signal:0,background:0},"photon-dark","2026-11-30T00:00:00.000Z");
     assert.ok(dark.samples[0].shots.every(shot=>shot.numberCounts.every(n=>n===0)&&shot.parityCounts.every(n=>n===0)));
+    const imageRequest={trajectoryRunId:result.runId,trajectoryResultSha256:trajectorySummary.resultSha256,
+      sampleIndices:[0,10,20],seed:5001,signal:4,background:.2,sigma:.75};
+    const image=boseChainImage(result,trajectorySummary.resultSha256,imageRequest,
+      "image-run","2026-11-30T00:00:00.000Z");
+    assert.equal(image.samples.length,3);
+    assert.equal(image.response.pixels,9);
+    assert.ok(image.uncertainty.largestNormalizedDeviation<=1);
+    for(const frame of image.samples){
+      assert.equal(frame.shots.length,256);
+      for(const shot of frame.shots){
+        assert.equal(shot.latentOccupation.reduce((a,b)=>a+b,0),shot.particles);
+        assert.equal(shot.numberPixels.length,9);assert.equal(shot.parityPixels.length,9);
+        assert.ok([...shot.numberPixels,...shot.parityPixels].every(n=>Number.isInteger(n)&&n>=0&&n<=48));
+        assert.ok(Math.abs(shot.numberPosterior.reduce((a,b)=>a+b,0)-1)<1e-12);
+        assert.ok(Math.abs(shot.parityPosterior.reduce((a,b)=>a+b,0)-1)<1e-12);
+      }
+      for(const key of ["numberEmpty","parityEmpty"] as const)
+        assert.ok(frame.predicted[key].every(value=>value>=0&&value<=1));
+    }
+    const firstImageN2=image.samples[0].shots.find(shot=>shot.particles===2)!;
+    const imageState=result.trajectories[firstImageN2.trajectoryIndex].samples[0];
+    const imagePrior=imageState.amplitudesRe.map((re,k)=>re*re+imageState.amplitudesIm[k]**2);
+    assert.ok(Math.abs(firstImageN2.parityPosterior[0]*imagePrior[2]-
+      firstImageN2.parityPosterior[2]*imagePrior[0])<1e-12);
+    assert.deepEqual(boseChainImage(result,trajectorySummary.resultSha256,imageRequest,
+      "image-run","2026-11-30T00:00:00.000Z"),image);
+    assert.ok(consistentBoseChainImage(result,trajectorySummary.resultSha256,image));
+    const black=boseChainImage(result,trajectorySummary.resultSha256,
+      {...imageRequest,sampleIndices:[0],signal:0,background:0},
+      "image-black","2026-11-30T00:00:00.000Z");
+    assert.ok(black.samples[0].shots.every(shot=>shot.numberPixels.every(n=>n===0)&&shot.parityPixels.every(n=>n===0)));
     const zeroRequest = {...openRequest,rate:0};
     const zeroJob = boseChainOpenJob(quench,quenchSummary.resultSha256,zeroRequest,"traj-zero-loss");
     const zeroBaseline = await worker.request("quantum.boseChainOpen",zeroJob,60000);
