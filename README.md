@@ -21,7 +21,11 @@ For a verified three-site loss continuation, the lab also saves 128–512 seeded
 conditional quantum-jump paths with jump times and sites, normalized Fock states,
 and N(t). A selected path sits beside its Lindblad ensemble reference and the
 analytic no-jump survival curve, with explicit sampling bounds. Jump events are
-model events; no detector or fluorescence response is simulated.
+model events. Selected saved times now also produce seeded number/parity observation
+records with an explicit bounded efficiency and false-positive site response. The
+lab compares hidden occupation, ideal alternatives and imperfect reports with
+predicted distributions and a stated sampling bound. This toy response does not
+simulate fluorescence photons, imaging pixels or a calibrated microscope.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.

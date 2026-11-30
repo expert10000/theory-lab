@@ -6,6 +6,7 @@ import type { BoseChainQuenchBridge } from "../../../packages/contracts/bose-cha
 import type { BoseChainMeasurementBridge } from "../../../packages/contracts/bose-chain-measurement";
 import type { BoseChainOpenBridge } from "../../../packages/contracts/bose-chain-open";
 import type { BoseChainTrajectoryBridge } from "../../../packages/contracts/bose-chain-trajectory";
+import type { BoseChainObservationBridge } from "../../../packages/contracts/bose-chain-observation";
 import type { CompanionBridge } from "../../../packages/contracts/companion";
 import type { LandauBridge } from "../../../packages/contracts/landau";
 import type { BdGSectorBridge } from "../../../packages/contracts/bdg-sector";
@@ -13,7 +14,7 @@ import type { LatticePairingBridge } from "../../../packages/contracts/lattice-p
 import type { Ute2TopologyBridge } from "../../../packages/contracts/ute2-topology";
 import type { Ute2EdgeBridge } from "../../../packages/contracts/ute2-edge";
 import type { Ute2SceneBridge } from "../../../packages/quantum-scene/ute2";
-const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
+const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
   exportUte2Scene: (kind,runId) => ipcRenderer.invoke("quantum:export-ute2-scene",kind,runId),
   runUte2Edge: request => ipcRenderer.invoke("quantum:ute2-edge-run", request),
   listUte2EdgeRuns: () => ipcRenderer.invoke("quantum:list-ute2-edge-runs"),
@@ -49,6 +50,9 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQue
   runBoseChainTrajectories: request => ipcRenderer.invoke("quantum:bose-chain-trajectory-run", request),
   listBoseChainTrajectories: () => ipcRenderer.invoke("quantum:list-bose-chain-trajectories"),
   getBoseChainTrajectories: runId => ipcRenderer.invoke("quantum:get-bose-chain-trajectories", runId),
+  runBoseChainObservations: request => ipcRenderer.invoke("quantum:bose-chain-observation-run", request),
+  listBoseChainObservations: () => ipcRenderer.invoke("quantum:list-bose-chain-observations"),
+  getBoseChainObservations: runId => ipcRenderer.invoke("quantum:get-bose-chain-observations", runId),
   getBoseChainQuenchScene: (runId, sampleIndex) => ipcRenderer.invoke("quantum:bose-chain-quench-scene", runId, sampleIndex),
   exportBoseChainQuenchScene: (runId, sampleIndex, expectedResultHash) => ipcRenderer.invoke("quantum:export-bose-chain-quench-scene", runId, sampleIndex, expectedResultHash),
   openBoseChainQuenchInMath3D: (runId, sampleIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-bose-chain-quench-in-math3d", runId, sampleIndex, expectedResultHash),

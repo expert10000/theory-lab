@@ -64,6 +64,21 @@ try {
   const paths = await page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId);
   assert.equal(paths.trajectories.length,256);
   assert.ok(paths.uncertainty.largestNormalizedDeviation<=1);
+  await page.getByRole("group",{name:"Observation sample times"}).getByRole("button",{name:"6",exact:true}).click();
+  await page.getByRole("group",{name:"Observation sample times"}).getByRole("button",{name:"11",exact:true}).click();
+  await page.getByTestId("run-bose-chain-observations").click();
+  await page.getByTestId("bose-chain-observation-result").waitFor({timeout:45000});
+  const [observationSummary]=await page.evaluate(()=>window.quantum.listBoseChainObservations());
+  assert.equal(observationSummary.trajectoryRunId,trajectorySummary.runId);
+  const observations=await page.evaluate(id=>window.quantum.getBoseChainObservations(id),observationSummary.runId);
+  assert.deepEqual(observations.samples.map(row=>row.sampleIndex),[0,5,20]);
+  assert.equal(observations.samples[0].shots.length,256);
+  assert.ok(observations.uncertainty.largestNormalizedDeviation<=1);
+  assert.equal(await page.getByTestId("bose-chain-observation-visual").locator(".bho2-stages article").count(),3);
+  await page.getByLabel("Observation saved time").selectOption("2");
+  await page.getByLabel("Observation path").fill("1");
+  if(process.env.QLAB_OBSERVATION_CAPTURE)
+    await page.getByTestId("bose-chain-observation-visual").screenshot({path:process.env.QLAB_OBSERVATION_CAPTURE});
   if (process.env.QLAB_TRAJECTORY_CAPTURE)
     await page.getByTestId("bose-chain-trajectory-visual").screenshot({path:process.env.QLAB_TRAJECTORY_CAPTURE});
   await page.getByLabel("Trajectory index").fill("1");
@@ -96,7 +111,11 @@ try {
   await page.getByTestId("bose-chain-open-result").waitFor();
   await page.getByTestId("bose-chain-trajectory-lab").getByRole("button",{name:/Open seed 87/}).click();
   await page.getByTestId("bose-chain-trajectory-result").waitFor();
+  await page.getByTestId("bose-chain-observation-lab").getByRole("button",{name:/Open seed 2087/}).click();
+  await page.getByTestId("bose-chain-observation-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-observation-run").getByRole("button",{name:"Inspect saved observations"}).click();
+  await page.getByTestId("chain-observation-runs").getByTestId("bose-chain-observation-visual").waitFor();
   await page.getByTestId("saved-chain-trajectory-run").getByRole("button",{name:"Inspect saved trajectories"}).click();
   await page.getByTestId("chain-trajectory-runs").getByTestId("bose-chain-trajectory-visual").waitFor();
   await page.getByTestId("saved-chain-open-run").first().getByRole("button",{name:"Inspect saved open chain"}).click();
@@ -113,12 +132,14 @@ try {
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainMeasurement(id),readout.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainObservations(id),observationSummary.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-open-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-trajectory-run").waitFor({state:"hidden"});
-  console.log(`Bose–Hubbard quench, readout, open-chain and trajectory desktop paths verified: ${summary.runId}`);
+  await page.getByTestId("saved-chain-observation-run").waitFor({state:"hidden"});
+  console.log(`Bose–Hubbard quench, loss trajectory and observation desktop paths verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();
   await rm(profile,{recursive:true,force:true});

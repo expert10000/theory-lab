@@ -3,6 +3,7 @@ import type { BoseChainQuenchResult } from "../../../packages/contracts/bose-cha
 import type { BoseChainOpenSummary } from "../../../packages/contracts/bose-chain-open";
 import type { BoseChainTrajectoryResult, BoseChainTrajectorySummary } from "../../../packages/contracts/bose-chain-trajectory";
 import { boseChainBasis } from "../../../packages/models/bose-chain";
+import { BoseChainObservationLab } from "./BoseChainObservationLab";
 
 function path(values: number[], max: number) {
   return values.map((value, i) => `${i ? "L" : "M"}${36 + i * 540 / 20},${177 - 126 * value / max}`).join(" ");
@@ -53,7 +54,7 @@ export function BoseChainTrajectoryVisual({ result, baseline }: { result: BoseCh
       <p className="bht-chart-key">Theory e⁻²ᵍᵗ {ensemble.noJumpTheory.toFixed(3)} · seeded sample {ensemble.noJumpFraction.toFixed(3)}</p>
       <p className="bht-uncertainty">Across all 147 plotted occupation, sector and survival comparisons: 99.9% simultaneous Hoeffding bounds ±{result.uncertainty.occupationBound.toFixed(3)} particles/site and ±{result.uncertainty.probabilityBound.toFixed(3)} probability. Largest observed deviation uses {(100*result.uncertainty.largestNormalizedDeviation).toFixed(1)}% of its bound.</p>
     </div></div>
-    <p className="bht-note">Red markers are simulated one-body loss jumps under Lᵢ=√g bᵢ. They are conditional model events, not detected fluorescence or a microscope record; no detector model is present.</p>
+    <p className="bht-note">Red markers are simulated one-body loss jumps under Lᵢ=√g bᵢ. They are conditional model events, not detected fluorescence or a microscope record. The separate observation response below does not detect these jumps.</p>
   </div>;
 }
 
@@ -94,7 +95,8 @@ export function BoseChainTrajectoryLab({ source, sourceHash, sampleIndex, openRu
       <button type="button" className="run-button" data-testid="run-bose-chain-trajectories" disabled={!valid||busy} onClick={()=>void run()}>{busy?"Recording…":"Run and save trajectories"}</button></div>:
       <p className="bht-empty">First save a three-site local one-body loss continuation of this frame above. Its verified Lindblad curves become the ensemble reference.</p>}
     {error&&<p role="alert">{error}</p>}
-    {result&&baseline&&<div data-testid="bose-chain-trajectory-result"><p className="bht-receipt">Verified replay <code>{result.runId}</code> · seed {result.seed} · {result.trajectoryCount} paths · Lindblad parent <code>{result.baseline.runId}</code> · result SHA-256 <code>{selectedResult?.resultSha256}</code></p><BoseChainTrajectoryVisual key={result.runId} result={result} baseline={baseline}/></div>}
+    {result&&baseline&&<div data-testid="bose-chain-trajectory-result"><p className="bht-receipt">Verified replay <code>{result.runId}</code> · seed {result.seed} · {result.trajectoryCount} paths · Lindblad parent <code>{result.baseline.runId}</code> · result SHA-256 <code>{selectedResult?.resultSha256}</code></p><BoseChainTrajectoryVisual key={result.runId} result={result} baseline={baseline}/>
+      {selectedResult&&<BoseChainObservationLab key={result.runId} trajectory={result} trajectoryHash={selectedResult.resultSha256}/>}</div>}
     <div className="bht-saved"><h5>Saved trajectories of this frame</h5>{saved.length?<div className="dynamics-actions">{saved.map(row=><button type="button" key={row.runId} disabled={busy} onClick={()=>void open(row.runId)}>Open seed {row.seed}, {row.trajectoryCount} paths, g={row.rate} · {new Date(row.computedAt).toLocaleString()}</button>)}</div>:<p>None yet.</p>}</div>
   </section>;
 }

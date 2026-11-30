@@ -9,6 +9,7 @@ import { BoseChainRunStore } from "../apps/desktop/main/bose-chain-runs";
 import { BoseChainQuenchRunStore } from "../apps/desktop/main/bose-chain-quench-runs";
 import { BoseChainOpenRunStore } from "../apps/desktop/main/bose-chain-open-runs";
 import { BoseChainTrajectoryRunStore } from "../apps/desktop/main/bose-chain-trajectory-runs";
+import { BoseChainObservationRunStore } from "../apps/desktop/main/bose-chain-observation-runs";
 import { boseChainJob } from "../packages/models/bose-chain";
 import { boseChainQuenchJob } from "../packages/models/bose-chain-quench";
 import { boseChainOpenJob, isBoseChainOpenResult } from "../packages/contracts/bose-chain-open";
@@ -16,6 +17,8 @@ import { isBoseChainResult } from "../packages/contracts/bose-chain";
 import { isBoseChainQuenchResult } from "../packages/contracts/bose-chain-quench";
 import { isBoseChainTrajectoryRequest } from "../packages/contracts/bose-chain-trajectory";
 import { boseChainTrajectories, consistentBoseChainTrajectories } from "../packages/models/bose-chain-trajectory";
+import { isBoseChainObservationRequest } from "../packages/contracts/bose-chain-observation";
+import { boseChainObservations, consistentBoseChainObservations, numberResponse, parityResponse } from "../packages/models/bose-chain-observation";
 
 test("trajectory request has bounded seed and path count", () => {
   const request = {sourceRunId:"source",sourceResultSha256:"a".repeat(64),sampleIndex:2,
@@ -24,6 +27,23 @@ test("trajectory request has bounded seed and path count", () => {
   assert.equal(isBoseChainTrajectoryRequest({...request,trajectoryCount:64}),false);
   assert.equal(isBoseChainTrajectoryRequest({...request,seed:-1}),false);
   assert.equal(isBoseChainTrajectoryRequest({...request,seed:2**32}),false);
+});
+test("bounded detector response preserves probability and parity ambiguity", () => {
+  assert.deepEqual(numberResponse(0,1,0),[1,0,0]);
+  assert.deepEqual(numberResponse(1,1,0),[0,1,0]);
+  assert.deepEqual(numberResponse(2,1,0),[0,0,1]);
+  assert.deepEqual(parityResponse(0,1,0),parityResponse(2,1,0));
+  assert.deepEqual(parityResponse(1,1,0),[0,1]);
+  for(const n of [0,1,2]) {
+    assert.ok(Math.abs(numberResponse(n,.85,.02).reduce((a,b)=>a+b,0)-1)<1e-14);
+    assert.ok(Math.abs(parityResponse(n,.85,.02).reduce((a,b)=>a+b,0)-1)<1e-14);
+  }
+  const request={trajectoryRunId:"trajectory",trajectoryResultSha256:"a".repeat(64),
+    sampleIndices:[0,10,20],seed:2087,efficiency:.85,falsePositive:.02};
+  assert.ok(isBoseChainObservationRequest(request));
+  assert.equal(isBoseChainObservationRequest({...request,sampleIndices:[10,0]}),false);
+  assert.equal(isBoseChainObservationRequest({...request,sampleIndices:[0,1,2,3,4,5]}),false);
+  assert.equal(isBoseChainObservationRequest({...request,falsePositive:.21}),false);
 });
 
 test("verified three-site loss paths replay, preserve conditional norms, and agree with Lindblad", async () => {
@@ -90,6 +110,51 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     await assert.rejects(trajectories.get(result.runId),/scientific replay/);
     await writeFile(file,originalResult);await writeFile(manifestFile,originalManifest);
     assert.equal(consistentBoseChainTrajectories(quench,quenchSummary.resultSha256,baseline,baselineSummary.resultSha256,result),true);
+    const trajectorySummary=(await trajectories.list())[0];
+    const observationRequest={trajectoryRunId:result.runId,trajectoryResultSha256:trajectorySummary.resultSha256,
+      sampleIndices:[0,10,20],seed:2087,efficiency:.85,falsePositive:.02};
+    const observation=boseChainObservations(result,trajectorySummary.resultSha256,observationRequest,
+      "observed-run","2026-11-30T00:00:00.000Z");
+    assert.equal(observation.samples.length,3);
+    assert.ok(observation.uncertainty.largestNormalizedDeviation<=1);
+    for(const frame of observation.samples) {
+      assert.equal(frame.shots.length,256);
+      for(const shot of frame.shots) {
+        assert.equal(shot.idealNumber.reduce((a,b)=>a+b,0),shot.particles);
+        assert.deepEqual(shot.idealParity,shot.idealNumber.map(n=>n%2));
+        assert.ok(shot.observedNumber.every(n=>n>=0&&n<=2));
+      }
+      for(const key of ["idealNumber","idealParity","observedNumber","observedParity"] as const)
+        for(const row of frame.predicted[key])assert.ok(Math.abs(row.reduce((a,b)=>a+b,0)-1)<1e-9);
+    }
+    assert.deepEqual(boseChainObservations(result,trajectorySummary.resultSha256,observationRequest,
+      "observed-run","2026-11-30T00:00:00.000Z"),observation);
+    const observations=new BoseChainObservationRunStore(join(root,"observations"),trajectories);
+    await observations.record(observationRequest,observation);
+    assert.deepEqual((await observations.get(observation.runId)).samples,observation.samples);
+    assert.equal((await observations.list()).length,1);
+    const observationFile=join(root,"observations",observation.runId,"result.json");
+    const observationManifestFile=join(root,"observations",observation.runId,"manifest.json");
+    const originalObservation=await readFile(observationFile),originalObservationManifest=await readFile(observationManifestFile);
+    const forgedObservation=JSON.parse(originalObservation.toString("utf8"));
+    forgedObservation.samples[1].shots[0].observedParity[0]^=1;
+    const forgedObservationText=JSON.stringify(forgedObservation,null,2)+"\n";
+    await writeFile(observationFile,forgedObservationText);
+    const observationManifest=JSON.parse(originalObservationManifest.toString("utf8"));
+    observationManifest.resultSha256=createHash("sha256").update(forgedObservationText).digest("hex");
+    await writeFile(observationManifestFile,JSON.stringify(observationManifest,null,2)+"\n");
+    await assert.rejects(observations.get(observation.runId),/scientific replay/);
+    await writeFile(observationFile,originalObservation);await writeFile(observationManifestFile,originalObservationManifest);
+    assert.ok(consistentBoseChainObservations(result,trajectorySummary.resultSha256,observation));
+    const idealObservation=boseChainObservations(result,trajectorySummary.resultSha256,
+      {...observationRequest,sampleIndices:[20],efficiency:1,falsePositive:0},
+      "observed-ideal","2026-11-30T00:00:00.000Z");
+    for(const shot of idealObservation.samples[0].shots) {
+      assert.deepEqual(shot.observedNumber,shot.idealNumber);
+      assert.deepEqual(shot.observedParity,shot.idealParity);
+    }
+    assert.throws(()=>boseChainObservations(result,"0".repeat(64),observationRequest,
+      "wrong-parent","2026-11-30T00:00:00.000Z"),/source trajectory changed/);
     const zeroRequest = {...openRequest,rate:0};
     const zeroJob = boseChainOpenJob(quench,quenchSummary.resultSha256,zeroRequest,"traj-zero-loss");
     const zeroBaseline = await worker.request("quantum.boseChainOpen",zeroJob,60000);
@@ -105,5 +170,6 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     parentChanged.rows[1].occupation[0] += .1;
     await writeFile(parentFile,JSON.stringify(parentChanged,null,2)+"\n");
     assert.deepEqual(await trajectories.list(),[]);
+    assert.deepEqual(await observations.list(),[]);
   } finally { await worker.stop(); await rm(root,{recursive:true,force:true}); }
 });

@@ -10,6 +10,8 @@ import type { BoseChainOpenBridge, BoseChainOpenResult, BoseChainOpenSummary } f
 import { BoseChainOpenVisual } from "./BoseChainOpenVisual";
 import type { BoseChainTrajectoryBridge, BoseChainTrajectoryResult, BoseChainTrajectorySummary } from "../../../packages/contracts/bose-chain-trajectory";
 import { BoseChainTrajectoryVisual } from "./BoseChainTrajectoryLab";
+import type { BoseChainObservationBridge, BoseChainObservationResult, BoseChainObservationSummary } from "../../../packages/contracts/bose-chain-observation";
+import { BoseChainObservationVisual } from "./BoseChainObservationLab";
 import { MODEL_REGISTRY, type EvolutionModelId } from "../../../packages/models";
 import { CAVITY_REGISTRY, type CavityModelId } from "../../../packages/models/cavity";
 import {supportsScene} from "../../../packages/quantum-scene/from-result";
@@ -22,7 +24,7 @@ function evolutionLabel(model:string){return evolutionModels.includes(model as E
 const cavityModels:readonly CavityModelId[]=["jaynes_cummings","quantum_rabi"];
 function cavityLabel(model:string){return cavityModels.includes(model as CavityModelId)?CAVITY_REGISTRY[model as CavityModelId].label:null;}
 
-export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
+export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns,setDimerRuns]=useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns,setChainRuns]=useState<BoseChainRunSummary[]>([]);
@@ -33,6 +35,8 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
   const [openSelection,setOpenSelection]=useState<{summary:BoseChainOpenSummary;result:BoseChainOpenResult}|null>(null);
   const [trajectoryRuns,setTrajectoryRuns]=useState<BoseChainTrajectorySummary[]>([]);
   const [trajectorySelection,setTrajectorySelection]=useState<{summary:BoseChainTrajectorySummary;result:BoseChainTrajectoryResult;baseline:BoseChainOpenResult}|null>(null);
+  const [observationRuns,setObservationRuns]=useState<BoseChainObservationSummary[]>([]);
+  const [observationSelection,setObservationSelection]=useState<{summary:BoseChainObservationSummary;result:BoseChainObservationResult;trajectory:BoseChainTrajectoryResult}|null>(null);
   const [quenchSelection,setQuenchSelection]=useState<{summary:BoseChainQuenchSummary;result:BoseChainQuenchResult;sampleIndex:number}|null>(null);
   const [chainSelection,setChainSelection]=useState<{summary:BoseChainRunSummary;result:BoseChainResult;stateIndex:number}|null>(null);
   const [dimerSelection,setDimerSelection]=useState<{summary:BoseHubbardRunSummary;result:BoseHubbardResult;stateIndex:number}|null>(null);
@@ -55,7 +59,8 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
     setMeasurementSelection(null);
     setOpenSelection(null);
     setTrajectorySelection(null);
-    try { const [saved,selected,dimers,chains,quenches,measurements,open,trajectories]=await Promise.all([bridge.listRuns(),bridge.getRunComparisonPins(),bridge.listBoseHubbardRuns(),bridge.listBoseChainRuns(),bridge.listBoseChainQuenches(),bridge.listBoseChainMeasurements(),bridge.listBoseChainOpenRuns(),bridge.listBoseChainTrajectories()]);setRuns(saved);setPins(selected);setDimerRuns(dimers);setChainRuns(chains);setQuenchRuns(quenches);setMeasurementRuns(measurements);setOpenRuns(open);setTrajectoryRuns(trajectories);setMessage(""); }
+    setObservationSelection(null);
+    try { const [saved,selected,dimers,chains,quenches,measurements,open,trajectories,observations]=await Promise.all([bridge.listRuns(),bridge.getRunComparisonPins(),bridge.listBoseHubbardRuns(),bridge.listBoseChainRuns(),bridge.listBoseChainQuenches(),bridge.listBoseChainMeasurements(),bridge.listBoseChainOpenRuns(),bridge.listBoseChainTrajectories(),bridge.listBoseChainObservations()]);setRuns(saved);setPins(selected);setDimerRuns(dimers);setChainRuns(chains);setQuenchRuns(quenches);setMeasurementRuns(measurements);setOpenRuns(open);setTrajectoryRuns(trajectories);setObservationRuns(observations);setMessage(""); }
     catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
@@ -208,6 +213,18 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
     }catch(error){setMessage(`Trajectory ${summary.runId}: ${error instanceof Error?error.message:String(error)}`);}
     finally{setDimerOpening(null);}
   }
+  async function inspectObservation(summary:BoseChainObservationSummary){
+    if(dimerOpening)return;
+    setDimerOpening(summary.runId);setObservationSelection(null);setMessage("");
+    try {
+      const result=await bridge.getBoseChainObservations(summary.runId);
+      const current=(await bridge.listBoseChainObservations()).find(item=>item.runId===summary.runId);
+      if(!current||current.resultSha256!==summary.resultSha256)throw new Error("Saved observation or parent changed; refresh runs");
+      const trajectory=await bridge.getBoseChainTrajectories(result.source.trajectoryRunId);
+      setObservationSelection({summary,result,trajectory});
+    }catch(error){setMessage(`Observation ${summary.runId}: ${error instanceof Error?error.message:String(error)}`);}
+    finally{setDimerOpening(null);}
+  }
   return <section className="runs-page" data-testid="runs-page">
     <div className="panel runs-intro"><div><p className="eyebrow">DURABLE RUNS / QLAB-016</p><h2>Every completed calculation, accounted for.</h2>
       <p>Jobs, results, engine versions and SHA-256-verified numerical artifacts survive an app restart. Reopen, inspect provenance, or rerun a verified job as a new saved run. Portable .qrun bundles preserve exact source identities and parent hashes.</p></div>
@@ -220,6 +237,17 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
         <button type="button" onClick={()=>void pin("b",null)} disabled={!pins.b||pinning}>Clear B</button>
         <button type="button" className="run-open" onClick={onAnalyze} disabled={!pins.a||!pins.b||!onAnalyze} data-testid="open-comparison">Open A/B Analysis</button></div></div>
     {message && <p className="runs-message" role="status">{message}</p>}
+    <section className="panel" data-testid="chain-observation-runs"><p className="eyebrow">RBC-4D / VERIFIED BOUNDED READOUT</p><h3>Saved trajectory observation records</h3>
+      <p>Seeded number and parity alternatives with an explicit site response, tied to a verified quantum-jump trajectory run.</p>
+      {observationRuns.length===0?<p>No verified observation records yet. Create one from a saved trajectory in the Atlas.</p>:
+        <div className="runs-list">{observationRuns.map(item=><article className="run-row" key={item.runId} data-testid="saved-chain-observation-run">
+          <div><strong>{item.shotCountPerSample} paths · samples {item.sampleIndices.map(i=>i+1).join(", ")} · η={item.efficiency}, f={item.falsePositive}</strong>
+            <small>{new Date(item.computedAt).toLocaleString()}</small><code>{item.runId}</code>
+            <code>Trajectory {item.trajectoryRunId} · SHA-256 {item.resultSha256}</code></div>
+          <div className="run-exports"><button type="button" disabled={!!dimerOpening} onClick={()=>void inspectObservation(item)}>{dimerOpening===item.runId?"Verifying…":"Inspect saved observations"}</button></div>
+        </article>)}</div>}
+      {observationSelection&&<BoseChainObservationVisual key={observationSelection.result.runId} result={observationSelection.result} trajectory={observationSelection.trajectory}/>}
+    </section>
     <section className="panel" data-testid="chain-trajectory-runs"><p className="eyebrow">RBC-4C / VERIFIED CONDITIONAL LOSS</p><h3>Saved quantum-jump trajectories</h3>
       <p>Seeded one-body loss histories from three-site N=2 quench frames. Each saved path replays against its verified Lindblad parent before it opens.</p>
       {trajectoryRuns.length===0?<p>No verified trajectory runs yet. Create one from a saved loss continuation in the Atlas.</p>:
