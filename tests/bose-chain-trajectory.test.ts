@@ -11,6 +11,7 @@ import { BoseChainOpenRunStore } from "../apps/desktop/main/bose-chain-open-runs
 import { BoseChainTrajectoryRunStore } from "../apps/desktop/main/bose-chain-trajectory-runs";
 import { BoseChainObservationRunStore } from "../apps/desktop/main/bose-chain-observation-runs";
 import { BoseChainPhotonProxyRunStore } from "../apps/desktop/main/bose-chain-photon-proxy-runs";
+import { BoseChainImageRunStore } from "../apps/desktop/main/bose-chain-image-runs";
 import { boseChainJob } from "../packages/models/bose-chain";
 import { boseChainQuenchJob } from "../packages/models/bose-chain-quench";
 import { boseChainOpenJob, isBoseChainOpenResult } from "../packages/contracts/bose-chain-open";
@@ -260,6 +261,26 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     assert.deepEqual(boseChainImage(result,trajectorySummary.resultSha256,imageRequest,
       "image-run","2026-11-30T00:00:00.000Z"),image);
     assert.ok(consistentBoseChainImage(result,trajectorySummary.resultSha256,image));
+    const images=new BoseChainImageRunStore(join(root,"images"),trajectories);
+    await images.record(imageRequest,image);
+    const restartedImages=new BoseChainImageRunStore(join(root,"images"),
+      new BoseChainTrajectoryRunStore(join(root,"trajectories"),
+        new BoseChainQuenchRunStore(join(root,"quenches"),new BoseChainRunStore(join(root,"chains"))),
+        new BoseChainOpenRunStore(join(root,"open"),quenches)));
+    assert.deepEqual((await restartedImages.get(image.runId)).samples,image.samples);
+    assert.equal((await restartedImages.list()).length,1);
+    const imageFile=join(root,"images",image.runId,"result.json");
+    const imageManifestFile=join(root,"images",image.runId,"manifest.json");
+    const originalImage=await readFile(imageFile),originalImageManifest=await readFile(imageManifestFile);
+    const forgedImage=JSON.parse(originalImage.toString("utf8"));
+    forgedImage.samples[0].shots[0].numberPosterior[0]+=.1;
+    const forgedImageText=JSON.stringify(forgedImage,null,2)+"\n";
+    await writeFile(imageFile,forgedImageText);
+    const imageManifest=JSON.parse(originalImageManifest.toString("utf8"));
+    imageManifest.resultSha256=createHash("sha256").update(forgedImageText).digest("hex");
+    await writeFile(imageManifestFile,JSON.stringify(imageManifest,null,2)+"\n");
+    await assert.rejects(restartedImages.get(image.runId),/scientific replay/);
+    await writeFile(imageFile,originalImage);await writeFile(imageManifestFile,originalImageManifest);
     const black=boseChainImage(result,trajectorySummary.resultSha256,
       {...imageRequest,sampleIndices:[0],signal:0,background:0},
       "image-black","2026-11-30T00:00:00.000Z");
@@ -281,5 +302,6 @@ test("verified three-site loss paths replay, preserve conditional norms, and agr
     assert.deepEqual(await trajectories.list(),[]);
     assert.deepEqual(await observations.list(),[]);
     assert.deepEqual(await photons.list(),[]);
+    assert.deepEqual(await images.list(),[]);
   } finally { await worker.stop(); await rm(root,{recursive:true,force:true}); }
 });

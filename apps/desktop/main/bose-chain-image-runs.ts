@@ -1,0 +1,97 @@
+import { createHash } from "node:crypto";
+import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { isBoseChainImageRequest,
+  type BoseChainImageRequest, type BoseChainImageResult, type BoseChainImageSummary } from "../../../packages/contracts/bose-chain-image";
+import { consistentBoseChainImage } from "../../../packages/models/bose-chain-image";
+import { BoseChainTrajectoryRunStore } from "./bose-chain-trajectory-runs";
+
+const identifier=/^[A-Za-z0-9_-]{1,100}$/;
+const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+/** Immutable image proxy records inherit full quench, Lindblad and trajectory verification. */
+export class BoseChainImageRunStore {
+  constructor(private readonly root:string,private readonly trajectories:BoseChainTrajectoryRunStore){}
+  private async parent(request:BoseChainImageRequest){
+    const source=await this.trajectories.verified(request.trajectoryRunId);
+    if(source.resultSha256!==request.trajectoryResultSha256)
+      throw new Error("Image trajectory parent changed");
+    return source;
+  }
+  private summary(result:BoseChainImageResult,resultSha256:string):BoseChainImageSummary{
+    return {runId:result.runId,resultSha256,trajectoryRunId:result.source.trajectoryRunId,
+      trajectoryResultSha256:result.source.trajectoryResultSha256,
+      sampleIndices:result.samples.map(frame=>frame.sampleIndex),seed:result.seed,
+      signal:result.response.signal,background:result.response.background,
+      sigma:result.response.sigma,shotCountPerSample:result.samples[0].shots.length,
+      computedAt:result.computedAt};
+  }
+  private matches(request:BoseChainImageRequest,result:BoseChainImageResult){
+    return result.source.trajectoryRunId===request.trajectoryRunId&&
+      result.source.trajectoryResultSha256===request.trajectoryResultSha256&&
+      result.seed===request.seed&&result.response.signal===request.signal&&
+      result.response.background===request.background&&result.response.sigma===request.sigma&&
+      JSON.stringify(result.samples.map(frame=>frame.sampleIndex))===JSON.stringify(request.sampleIndices);
+  }
+  async record(request:BoseChainImageRequest,result:BoseChainImageResult){
+    if(!isBoseChainImageRequest(request)||!identifier.test(result.runId)||!this.matches(request,result))
+      throw new Error("Invalid or mismatched image request");
+    const source=await this.parent(request);
+    if(!consistentBoseChainImage(source.result,source.resultSha256,result))
+      throw new Error("Invalid or inconsistent image evidence");
+    await mkdir(this.root,{recursive:true});
+    const target=join(this.root,result.runId),claim=join(this.root,`.claim-${result.runId}`);
+    await mkdir(claim);
+    try{
+      const stage=await mkdtemp(join(this.root,".stage-"));
+      try{
+        const requestText=JSON.stringify(request,null,2)+"\n",resultText=JSON.stringify(result,null,2)+"\n";
+        const manifest={schema:"quantum-bose-chain-image-run/v1",runId:result.runId,
+          requestSha256:sha(requestText),resultSha256:sha(resultText)};
+        await writeFile(join(stage,"request.json"),requestText,{flag:"wx"});
+        await writeFile(join(stage,"result.json"),resultText,{flag:"wx"});
+        await writeFile(join(stage,"manifest.json"),JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
+        try{await lstat(target);throw new Error("Image run already exists");}
+        catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+        await this.parent(request);
+        await rename(stage,target);
+        return this.summary(result,manifest.resultSha256);
+      }catch(error){await rm(stage,{recursive:true,force:true});throw error;}
+    }finally{await rmdir(claim);}
+  }
+  private async load(runId:string){
+    if(!identifier.test(runId))throw new Error("Invalid image run ID");
+    const directory=join(this.root,runId),info=await lstat(directory);
+    if(!info.isDirectory()||info.isSymbolicLink())throw new Error("Invalid image run directory");
+    for(const name of ["manifest.json","request.json","result.json"]){
+      const item=await lstat(join(directory,name));
+      if(!item.isFile()||item.isSymbolicLink()||item.size>16*1024*1024)
+        throw new Error("Invalid image run file");
+    }
+    const [manifestText,requestText,resultText]=await Promise.all([
+      readFile(join(directory,"manifest.json"),"utf8"),readFile(join(directory,"request.json"),"utf8"),
+      readFile(join(directory,"result.json"),"utf8")]);
+    const manifest=JSON.parse(manifestText);
+    if(manifest.schema!=="quantum-bose-chain-image-run/v1"||manifest.runId!==runId||
+       manifest.requestSha256!==sha(requestText)||manifest.resultSha256!==sha(resultText))
+      throw new Error("Image run failed integrity check");
+    const request:unknown=JSON.parse(requestText),result=JSON.parse(resultText) as BoseChainImageResult;
+    if(!isBoseChainImageRequest(request)||result.runId!==runId||!this.matches(request,result))
+      throw new Error("Image request changed");
+    const source=await this.parent(request);
+    if(!consistentBoseChainImage(source.result,source.resultSha256,result))
+      throw new Error("Image run failed scientific replay check");
+    return {result,resultSha256:manifest.resultSha256};
+  }
+  async get(runId:string){return(await this.load(runId)).result;}
+  async list():Promise<BoseChainImageSummary[]>{
+    await mkdir(this.root,{recursive:true});
+    const entries=await readdir(this.root,{withFileTypes:true});
+    const rows:BoseChainImageSummary[]=[];
+    for(const entry of entries){
+      if(!entry.isDirectory()||!identifier.test(entry.name))continue;
+      try{const {result,resultSha256}=await this.load(entry.name);rows.push(this.summary(result,resultSha256));}
+      catch{/* Changed ancestor or image evidence is withheld. */}
+    }
+    return rows.sort((a,b)=>b.computedAt.localeCompare(a.computedAt));
+  }
+}
