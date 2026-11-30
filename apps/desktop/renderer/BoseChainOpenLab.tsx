@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { BoseChainQuenchResult } from "../../../packages/contracts/bose-chain-quench";
 import type { BoseChainOpenResult, BoseChainOpenSummary } from "../../../packages/contracts/bose-chain-open";
 import { BoseChainOpenVisual } from "./BoseChainOpenVisual";
+import { BoseChainTrajectoryLab } from "./BoseChainTrajectoryLab";
 
 export function BoseChainOpenLab({ ready, source, sourceHash, sampleIndex }: {
   ready: boolean; source: BoseChainQuenchResult; sourceHash: string; sampleIndex: number;
@@ -62,5 +63,6 @@ export function BoseChainOpenLab({ ready, source, sourceHash, sampleIndex }: {
     <div className="bho-saved"><h5>Saved open-chain continuations of this frame</h5>{!saved.length?<p>None yet.</p>:
       <div className="dynamics-actions">{saved.map(row=><button type="button" key={row.runId} disabled={busy} onClick={()=>void open(row.runId)}>
         Open {row.channel}, g={row.rate}, {row.duration} ℏ/J · {new Date(row.computedAt).toLocaleString()}</button>)}</div>}</div>
+    {source.model.parameters.sites===3&&<BoseChainTrajectoryLab key={`${source.runId}:${sampleIndex}`} source={source} sourceHash={sourceHash} sampleIndex={sampleIndex} openRuns={saved}/>}
   </section>;
 }

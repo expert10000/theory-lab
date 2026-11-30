@@ -2039,6 +2039,27 @@ h1 {
 @media (max-width: 1050px) { .bhm-paired { grid-template-columns: 1fr; } }
 @media (max-width: 730px) { .bhm-loss { align-items: flex-start; flex-direction: column; } }
 .bho-lab { margin-top: 28px; padding: 21px; border: 1px solid #4d7182; border-radius: 12px; background: radial-gradient(circle at 96% 0%, #183f51 0, transparent 36%), linear-gradient(150deg, #102633, #10202d); }
+.bht-lab { margin-top: 30px; padding: 24px; border: 1px solid #705c79; border-radius: 14px; background: radial-gradient(circle at 0 0, #493353 0, transparent 36%), linear-gradient(145deg, #1d263b, #152b34); color: #e9eff5; }
+.bht-hero { max-width: 850px; } .bht-hero h4 { font-size: 1.5rem; margin: 4px 0 8px; } .bht-hero p:last-child { color: #c5d6de; line-height: 1.5; }
+.bht-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0; }
+.bht-controls label { display: grid; gap: 6px; flex: 1 1 150px; color: #ccdce3; font-size: .85rem; }
+.bht-controls label:first-child { flex-basis: 270px; } .bht-controls input, .bht-controls select { min-width: 0; width: 100%; }
+.bht-empty, .bht-receipt, .bht-note { border-left: 3px solid #eab578; padding: 9px 13px; background: #111e2b99; color: #d6e2e8; overflow-wrap: anywhere; }
+.bht-saved { margin-top: 20px; } .bht-saved h5 { margin: 0 0 10px; }
+.bht-visual { margin-top: 16px; } .bht-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.bht-heading span, .bht-kicker { color: #a6a9d8; letter-spacing: .12em; font-size: .72rem; font-weight: 750; }
+.bht-heading h5 { margin: 3px 0 13px; font-size: 1.2rem; } .bht-heading strong { white-space: nowrap; color: #ffcf91; } .bht-heading small { font-size: .72rem; color: #a9c2cd; }
+.bht-selectors { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; } .bht-selectors label { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; font-size: .82rem; } .bht-selectors input { flex: 1; } .bht-selectors b { min-width: 65px; text-align: right; }
+.bht-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 15px; } .bht-card { min-width: 0; border: 1px solid #4c6476; border-radius: 12px; background: #101f2dd9; padding: 17px; }
+.bht-card h6 { margin: 7px 0 12px; font-size: 1rem; } .bht-card svg { display: block; width: 100%; height: auto; overflow: visible; } .bht-card svg text { fill: #aebfca; font-size: 13px; }
+.bht-sites { display: flex; justify-content: space-around; padding: 6px 0 15px; } .bht-sites > div { display: grid; justify-items: center; gap: 4px; font-size: .65rem; letter-spacing: .08em; color: #a9c2cd; }
+.bht-site-orb { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; font-weight: 750; color: #122934; background: radial-gradient(circle at 30% 25%, #fcf5ce, #7bd3c2 65%, #398c9b); box-shadow: 0 0 21px #8bdbd166; }
+.bht-legend, .bht-events { display: flex; flex-wrap: wrap; gap: 9px 15px; font-size: .76rem; } .bht-legend span { display: flex; align-items: center; gap: 5px; } .bht-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.bht-events span { border-radius: 5px; border: 1px solid #755967; padding: 5px 8px; color: #ffd3d2; } .bht-card details { margin-top: 16px; color: #c5d9df; } .bht-card pre { white-space: pre-wrap; font-size: .74rem; }
+.bht-number { display: flex; align-items: end; gap: 3px; margin: 15px 0; height: 38px; } .bht-number strong { margin-right: 7px; align-self: center; color: #d8e6eb; font-size: .8rem; } .bht-number i { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: #70b5c2; } .bht-number i.selected { background: #ffcc84; box-shadow: 0 0 10px #ffcc84; } .bht-number b { align-self: center; margin-left: 7px; color: #ffcc84; }
+.bht-chart-key { color: #b8ced5; font-size: .78rem; } .bht-values { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; } .bht-values div { display: grid; gap: 2px; padding: 8px; background: #273848; border-radius: 6px; } .bht-values span, .bht-values small { color: #a5bec8; font-size: .7rem; } .bht-values strong { color: #f6d5a2; }
+.bht-uncertainty { border-top: 1px solid #405b68; padding-top: 10px; font-size: .76rem; line-height: 1.5; color: #bdd0d8; }
+@media (max-width: 850px) { .bht-columns { grid-template-columns: 1fr; } .bht-heading { flex-wrap: wrap; } }
 .bho-hero h4 { margin: 5px 0; color: #eef7f8; font-size: 25px; }
 .bho-hero p:not(.eyebrow) { max-width: 830px; color: #b5ced3; line-height: 1.5; }
 .bho-source { color: #8fb8c0; font: 11px Consolas, monospace; overflow-wrap: anywhere; }

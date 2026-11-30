@@ -57,6 +57,18 @@ try {
   assert.equal(openRuns.length,2);
   const lossResult = await page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId);
   assert.ok(lossResult.rows[20].sectorWeights[0]>.1);
+  await page.getByTestId("run-bose-chain-trajectories").click();
+  await page.getByTestId("bose-chain-trajectory-result").waitFor({timeout:45000});
+  const [trajectorySummary] = await page.evaluate(()=>window.quantum.listBoseChainTrajectories());
+  assert.equal(trajectorySummary.baselineRunId,loss.runId);
+  const paths = await page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId);
+  assert.equal(paths.trajectories.length,256);
+  assert.ok(paths.uncertainty.largestNormalizedDeviation<=1);
+  if (process.env.QLAB_TRAJECTORY_CAPTURE)
+    await page.getByTestId("bose-chain-trajectory-visual").screenshot({path:process.env.QLAB_TRAJECTORY_CAPTURE});
+  await page.getByLabel("Trajectory index").fill("1");
+  await page.getByLabel("Trajectory recorded sample").fill("20");
+  assert.match(await page.getByTestId("bose-chain-trajectory-visual").textContent(),/21 \/ 21/);
   assert.equal(await page.getByTestId("bose-chain-open-visual").locator("svg").count(),2);
   await page.getByLabel("Open-chain recorded sample").fill("20");
   if(process.env.QLAB_OPEN_CAPTURE)
@@ -82,7 +94,11 @@ try {
   await page.getByTestId("bose-chain-measurement-result").waitFor();
   await page.getByTestId("bose-chain-open-lab").getByRole("button",{name:/Open loss/}).click();
   await page.getByTestId("bose-chain-open-result").waitFor();
+  await page.getByTestId("bose-chain-trajectory-lab").getByRole("button",{name:/Open seed 87/}).click();
+  await page.getByTestId("bose-chain-trajectory-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-trajectory-run").getByRole("button",{name:"Inspect saved trajectories"}).click();
+  await page.getByTestId("chain-trajectory-runs").getByTestId("bose-chain-trajectory-visual").waitFor();
   await page.getByTestId("saved-chain-open-run").first().getByRole("button",{name:"Inspect saved open chain"}).click();
   await page.getByTestId("chain-open-run-inspection").waitFor();
   await page.getByTestId("saved-chain-measurement-run").getByRole("button",{name:"Inspect saved measurement"}).click();
@@ -96,11 +112,13 @@ try {
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainQuenchScene(id,0),summary.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainMeasurement(id),readout.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainTrajectories(id),trajectorySummary.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-open-run").waitFor({state:"hidden"});
-  console.log(`Bose–Hubbard quench, readout and open-chain desktop paths verified: ${summary.runId}`);
+  await page.getByTestId("saved-chain-trajectory-run").waitFor({state:"hidden"});
+  console.log(`Bose–Hubbard quench, readout, open-chain and trajectory desktop paths verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();
   await rm(profile,{recursive:true,force:true});

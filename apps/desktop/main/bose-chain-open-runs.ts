@@ -81,6 +81,7 @@ export class BoseChainOpenRunStore {
     return { result, resultSha256: manifest.resultSha256 };
   }
   async get(runId: string) { return (await this.load(runId)).result; }
+  async verified(runId: string) { return this.load(runId); }
   async list(): Promise<BoseChainOpenSummary[]> {
     await mkdir(this.root, { recursive: true });
     const entries = await readdir(this.root, { withFileTypes: true });
