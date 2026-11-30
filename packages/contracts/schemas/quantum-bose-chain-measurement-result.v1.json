@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/quantum-bose-chain-measurement-result.v1.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "runId", "source", "model", "seed", "shotCount", "outcomes", "parityOutcomes", "expectedOccupation", "expectedParity", "shots", "computedAt"],
+  "properties": {
+    "schema": {"const": "quantum-bose-chain-measurement-result/v1"},
+    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "source": {"type": "object", "additionalProperties": false,
+      "required": ["runId", "resultSha256", "sampleIndex", "time"], "properties": {
+        "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+        "resultSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "sampleIndex": {"type": "integer", "minimum": 0, "maximum": 60},
+        "time": {"type": "number", "minimum": 0, "maximum": 10}
+      }},
+    "model": {"type": "object", "additionalProperties": false,
+      "required": ["sites", "particles", "readout"], "properties": {
+        "sites": {"type": "integer", "minimum": 3, "maximum": 4},
+        "particles": {"const": 2}, "readout": {"const": "ideal-number-and-parity"}
+      }},
+    "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "shotCount": {"type": "integer", "minimum": 16, "maximum": 256},
+    "outcomes": {"type": "array", "minItems": 6, "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["occupations", "parity", "probability"], "properties": {
+        "occupations": {"$ref": "#/definitions/sites"},
+        "parity": {"$ref": "#/definitions/parity"},
+        "probability": {"type": "number", "minimum": 0, "maximum": 1.000001}
+      }}},
+    "parityOutcomes": {"type": "array", "minItems": 1, "maxItems": 7, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["parity", "probability"], "properties": {
+        "parity": {"$ref": "#/definitions/parity"},
+        "probability": {"type": "number", "minimum": 0, "maximum": 1.000001}
+      }}},
+    "expectedOccupation": {"$ref": "#/definitions/expectation"},
+    "expectedParity": {"$ref": "#/definitions/expectation"},
+    "shots": {"type": "array", "minItems": 16, "maxItems": 256,
+      "items": {"type": "integer", "minimum": 0, "maximum": 9}},
+    "computedAt": {"type": "string", "minLength": 20}
+  },
+  "definitions": {
+    "sites": {"type": "array", "minItems": 3, "maxItems": 4,
+      "items": {"type": "integer", "minimum": 0, "maximum": 2}},
+    "parity": {"type": "array", "minItems": 3, "maxItems": 4,
+      "items": {"type": "integer", "minimum": 0, "maximum": 1}},
+    "expectation": {"type": "array", "minItems": 3, "maxItems": 4,
+      "items": {"type": "number", "minimum": 0, "maximum": 2}}
+  }
+}

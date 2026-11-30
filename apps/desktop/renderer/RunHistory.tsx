@@ -4,6 +4,8 @@ import type { QuantumBridge, RunComparisonPins, RunExportFormat, RunSummary, Sav
 import type { BoseHubbardBridge, BoseHubbardResult, BoseHubbardRunSummary } from "../../../packages/contracts/bose-hubbard";
 import type { BoseChainBridge, BoseChainResult, BoseChainRunSummary } from "../../../packages/contracts/bose-chain";
 import type { BoseChainQuenchBridge, BoseChainQuenchResult, BoseChainQuenchSummary } from "../../../packages/contracts/bose-chain-quench";
+import type { BoseChainMeasurementBridge, BoseChainMeasurementResult, BoseChainMeasurementSummary } from "../../../packages/contracts/bose-chain-measurement";
+import { BoseChainMeasurementVisual } from "./BoseChainMeasurementVisual";
 import { MODEL_REGISTRY, type EvolutionModelId } from "../../../packages/models";
 import { CAVITY_REGISTRY, type CavityModelId } from "../../../packages/models/cavity";
 import {supportsScene} from "../../../packages/quantum-scene/from-result";
@@ -16,11 +18,13 @@ function evolutionLabel(model:string){return evolutionModels.includes(model as E
 const cavityModels:readonly CavityModelId[]=["jaynes_cummings","quantum_rabi"];
 function cavityLabel(model:string){return cavityModels.includes(model as CavityModelId)?CAVITY_REGISTRY[model as CavityModelId].label:null;}
 
-export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
+export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns,setDimerRuns]=useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns,setChainRuns]=useState<BoseChainRunSummary[]>([]);
   const [quenchRuns,setQuenchRuns]=useState<BoseChainQuenchSummary[]>([]);
+  const [measurementRuns,setMeasurementRuns]=useState<BoseChainMeasurementSummary[]>([]);
+  const [measurementSelection,setMeasurementSelection]=useState<{summary:BoseChainMeasurementSummary;result:BoseChainMeasurementResult}|null>(null);
   const [quenchSelection,setQuenchSelection]=useState<{summary:BoseChainQuenchSummary;result:BoseChainQuenchResult;sampleIndex:number}|null>(null);
   const [chainSelection,setChainSelection]=useState<{summary:BoseChainRunSummary;result:BoseChainResult;stateIndex:number}|null>(null);
   const [dimerSelection,setDimerSelection]=useState<{summary:BoseHubbardRunSummary;result:BoseHubbardResult;stateIndex:number}|null>(null);
@@ -40,7 +44,8 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
     setDimerSelection(null);
     setChainSelection(null);
     setQuenchSelection(null);
-    try { const [saved,selected,dimers,chains,quenches]=await Promise.all([bridge.listRuns(),bridge.getRunComparisonPins(),bridge.listBoseHubbardRuns(),bridge.listBoseChainRuns(),bridge.listBoseChainQuenches()]);setRuns(saved);setPins(selected);setDimerRuns(dimers);setChainRuns(chains);setQuenchRuns(quenches);setMessage(""); }
+    setMeasurementSelection(null);
+    try { const [saved,selected,dimers,chains,quenches,measurements]=await Promise.all([bridge.listRuns(),bridge.getRunComparisonPins(),bridge.listBoseHubbardRuns(),bridge.listBoseChainRuns(),bridge.listBoseChainQuenches(),bridge.listBoseChainMeasurements()]);setRuns(saved);setPins(selected);setDimerRuns(dimers);setChainRuns(chains);setQuenchRuns(quenches);setMeasurementRuns(measurements);setMessage(""); }
     catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
@@ -159,6 +164,17 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
     }catch(error){setMessage(`Quench ${summary.runId}: ${error instanceof Error?error.message:String(error)}`);}
     finally{setDimerOpening(null);}
   }
+  async function inspectMeasurement(summary:BoseChainMeasurementSummary){
+    if(dimerOpening)return;
+    setDimerOpening(summary.runId);setMeasurementSelection(null);setMessage("");
+    try{
+      const result=await bridge.getBoseChainMeasurement(summary.runId);
+      const current=(await bridge.listBoseChainMeasurements()).find(item=>item.runId===summary.runId);
+      if(!current||current.resultSha256!==summary.resultSha256)throw new Error("Saved measurement or parent source changed; refresh runs");
+      setMeasurementSelection({summary,result});
+    }catch(error){setMessage(`Measurement ${summary.runId}: ${error instanceof Error?error.message:String(error)}`);}
+    finally{setDimerOpening(null);}
+  }
   return <section className="runs-page" data-testid="runs-page">
     <div className="panel runs-intro"><div><p className="eyebrow">DURABLE RUNS / QLAB-016</p><h2>Every completed calculation, accounted for.</h2>
       <p>Jobs, results, engine versions and SHA-256-verified numerical artifacts survive an app restart. Reopen, inspect provenance, or rerun a verified job as a new saved run. Portable .qrun bundles preserve exact source identities and parent hashes.</p></div>
@@ -171,6 +187,19 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
         <button type="button" onClick={()=>void pin("b",null)} disabled={!pins.b||pinning}>Clear B</button>
         <button type="button" className="run-open" onClick={onAnalyze} disabled={!pins.a||!pins.b||!onAnalyze} data-testid="open-comparison">Open A/B Analysis</button></div></div>
     {message && <p className="runs-message" role="status">{message}</p>}
+    <section className="panel" data-testid="chain-measurement-runs"><p className="eyebrow">RBC-4A / IDEAL READOUT</p><h3>Saved Bose–Hubbard measurements</h3>
+      <p>Exact number and parity probabilities plus reproducible synthetic shots, bound to one verified quench frame.</p>
+      {measurementRuns.length===0?<p>No verified measurement runs yet. Create one from a saved quench frame in the Atlas.</p>:
+        <div className="runs-list">{measurementRuns.map(item=><article className="run-row" key={item.runId} data-testid="saved-chain-measurement-run">
+          <div><strong>L={item.sites}, frame {item.sampleIndex+1}, t={item.time.toFixed(3)} ℏ/J · {item.shotCount} shots</strong>
+            <small>{new Date(item.computedAt).toLocaleString()}</small><code>{item.runId}</code>
+            <code>Parent {item.sourceRunId} · result SHA-256 {item.resultSha256}</code></div>
+          <div className="run-exports"><button type="button" disabled={!!dimerOpening} onClick={()=>void inspectMeasurement(item)}>{dimerOpening===item.runId?"Verifying…":"Inspect saved measurement"}</button>
+            {onViewChainQuenchScene&&<button type="button" onClick={()=>onViewChainQuenchScene(item.sourceRunId,item.sampleIndex)}>View source frame in Scenes ↗</button>}</div>
+        </article>)}</div>}
+      {measurementSelection&&<div data-testid="chain-measurement-run-inspection"><p>Verified source SHA-256 <code>{measurementSelection.summary.sourceResultSha256}</code></p>
+        <BoseChainMeasurementVisual key={measurementSelection.result.runId} result={measurementSelection.result}/></div>}
+    </section>
     <section className="panel" data-testid="chain-quench-runs"><p className="eyebrow">RBC-3B / SOURCE-BOUND TIME SAMPLES</p><h3>Saved Bose–Hubbard chain quenches</h3>
       <p>Each recorded frame is tied to a verified initial ground-state run. Changed parent or quench bytes withhold the values and scenes.</p>
       {quenchRuns.length===0?<p>No verified chain quenches yet. Open Bose–Hubbard in the Atlas to create one.</p>:

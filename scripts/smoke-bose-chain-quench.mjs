@@ -30,8 +30,21 @@ try {
   assert.equal(summary.samples,41);
   await page.getByLabel("Quench recorded sample").fill("20");
   assert.match(await page.getByTestId("bose-chain-quench-visual").textContent(),/21 \/ 41/);
+  await page.getByTestId("bose-chain-measurement-lab").waitFor();
+  await page.getByTestId("run-bose-chain-measurement").click();
+  await page.getByTestId("bose-chain-measurement-result").waitFor();
+  assert.equal(await page.getByTestId("bose-chain-measurement-visual").locator(".bhm-card").count(),2);
+  const [readout] = await page.evaluate(()=>window.quantum.listBoseChainMeasurements());
+  assert.equal(readout.sampleIndex,20);
+  const savedReadout = await page.evaluate(id=>window.quantum.getBoseChainMeasurement(id),readout.runId);
+  assert.equal(savedReadout.shots.length,64);
+  assert.equal(savedReadout.source.resultSha256,summary.resultSha256);
+  await page.getByLabel("Measurement saved shot").fill("1");
+  assert.match(await page.getByTestId("bose-chain-measurement-visual").textContent(),/Shot 2/);
+  await page.getByRole("button",{name:"Show saved doublon shot ↗"}).click();
+  assert.equal(await page.getByTestId("bose-chain-measurement-visual").locator(".bhm-card-title strong").nth(1).textContent(),"0 · 0 · 0");
   if (process.env.QLAB_VISUAL_CAPTURE)
-    await page.getByTestId("bose-chain-quench-lab").screenshot({path:process.env.QLAB_VISUAL_CAPTURE});
+    await page.getByTestId("bose-chain-measurement-visual").screenshot({path:process.env.QLAB_VISUAL_CAPTURE});
   const frame = await page.evaluate(id=>window.quantum.getBoseChainQuenchScene(id,20),summary.runId);
   assert.equal(frame.scene.provenance.resultSha256,summary.resultSha256);
   assert.equal(frame.scene.provenance.parameters.sampleIndex,20);
@@ -46,7 +59,12 @@ try {
   page = await openLab();
   await page.getByTestId("bose-chain-quench-lab").getByRole("button",{name:/Open L=3, U\/J 2→6/}).click();
   await page.getByTestId("bose-chain-quench-result").waitFor();
+  await page.getByLabel("Quench recorded sample").fill("20");
+  await page.getByTestId("bose-chain-measurement-lab").getByRole("button",{name:/Open seed run/}).click();
+  await page.getByTestId("bose-chain-measurement-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-measurement-run").getByRole("button",{name:"Inspect saved measurement"}).click();
+  await page.getByTestId("chain-measurement-run-inspection").waitFor();
   await page.getByTestId("saved-chain-quench-run").getByRole("button",{name:"Inspect saved quench"}).click();
   await page.getByTestId("chain-quench-run-inspection").waitFor();
   const parentFile = join(profile,"bose-chain-runs",summary.sourceRunId,"result.json");
@@ -54,8 +72,10 @@ try {
   changed.states[0].occupation[0] += .1;
   await writeFile(parentFile,JSON.stringify(changed,null,2)+"\n");
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainQuenchScene(id,0),summary.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainMeasurement(id),readout.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
+  await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
   console.log(`Bose–Hubbard quench desktop path verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();

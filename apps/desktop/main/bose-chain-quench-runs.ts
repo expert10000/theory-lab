@@ -81,6 +81,7 @@ export class BoseChainQuenchRunStore {
     return { result, resultSha256: manifest.resultSha256 };
   }
   async get(runId: string) { return (await this.load(runId)).result; }
+  async verified(runId: string) { return this.load(runId); }
   async scene(runId: string, sampleIndex: number) {
     const { result, resultSha256 } = await this.load(runId);
     return boseChainQuenchScene(result, resultSha256, sampleIndex,

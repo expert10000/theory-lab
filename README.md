@@ -12,6 +12,8 @@ spectra and correlation matrices, compares matching dimer runs, and opens a
 source-bound schematic scene. A 3–4-site, N=2 chain ground state can seed a sudden
 interaction quench. The lab saves exact time samples, occupations and correlations,
 checks norm and energy conservation, and steps through those frames in Scenes.
+At any recorded frame, ideal number and parity readout saves exact Fock probabilities
+and reproducible seeded shots. Paired lattice views show what parity discards.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.

@@ -31,6 +31,7 @@ import { QecRepetitionRunStore } from "./qec-repetition-runs";
 import { BoseHubbardRunStore } from "./bose-hubbard-runs";
 import { BoseChainRunStore } from "./bose-chain-runs";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
+import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -45,6 +46,8 @@ import { assertBoseChainJob, isBoseChainResult } from "../../../packages/contrac
 import { consistentBoseChainResult } from "../../../packages/models/bose-chain";
 import { isBoseChainQuenchRequest, isBoseChainQuenchResult } from "../../../packages/contracts/bose-chain-quench";
 import { boseChainQuenchJob, consistentBoseChainQuenchResult } from "../../../packages/models/bose-chain-quench";
+import { isBoseChainMeasurementRequest } from "../../../packages/contracts/bose-chain-measurement";
+import { boseChainMeasurement } from "../../../packages/models/bose-chain-measurement";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
 import { assertBdGSectorJob, isBdGSectorResult } from "../../../packages/contracts/bdg-sector";
@@ -127,6 +130,7 @@ app.whenReady().then(() => {
   const boseHubbardRuns = new BoseHubbardRunStore(join(app.getPath("userData"), "bose-hubbard-runs"));
   const boseChainRuns = new BoseChainRunStore(join(app.getPath("userData"), "bose-chain-runs"));
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
+  const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -334,6 +338,25 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid chain quench run ID");
     return boseChainQuenches.get(runId);
+  });
+  ipcMain.handle("quantum:bose-chain-measurement-run", async (event, request: unknown) => {
+    trusted(event);
+    if (!isBoseChainMeasurementRequest(request)) throw new Error("Invalid bounded measurement request");
+    const source = await boseChainQuenches.verified(request.sourceRunId);
+    if (source.resultSha256 !== request.sourceResultSha256)
+      throw new Error("Quench source changed after measurement selection");
+    const result = boseChainMeasurement(source.result, source.resultSha256, request,
+      `bhm-${randomUUID()}`, new Date().toISOString());
+    await boseChainMeasurements.record(request, result);
+    return result;
+  });
+  ipcMain.handle("quantum:list-bose-chain-measurements", event => {
+    trusted(event); return boseChainMeasurements.list();
+  });
+  ipcMain.handle("quantum:get-bose-chain-measurement", (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid measurement run ID");
+    return boseChainMeasurements.get(runId);
   });
   ipcMain.handle("quantum:list-companion-chapters", event => {
     trusted(event); return listCompanionChapters(companionRoot);

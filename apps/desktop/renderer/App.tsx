@@ -105,6 +105,7 @@ declare global {
     quantum: QuantumBridge & import("../../../packages/contracts/bose-hubbard").BoseHubbardBridge &
       import("../../../packages/contracts/bose-chain").BoseChainBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
+      import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/companion").CompanionBridge &
       import("../../../packages/contracts/landau").LandauBridge &
       import("../../../packages/contracts/bdg-sector").BdGSectorBridge &
