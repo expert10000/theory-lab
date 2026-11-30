@@ -16,6 +16,7 @@ VALIDATORS = {name: FiniteValidator(json.loads((SCHEMA_DIR / f"{name}.v1.json").
                            "quantum-bose-hubbard-job", "quantum-bose-hubbard-result",
                            "quantum-bose-chain-job", "quantum-bose-chain-result",
                            "quantum-bose-chain-quench-job", "quantum-bose-chain-quench-result",
+                           "quantum-bose-chain-open-job", "quantum-bose-chain-open-result",
                            "quantum-landau-job", "quantum-landau-result",
                            "quantum-bdg-sector-job", "quantum-bdg-sector-result",
                            "quantum-lattice-pairing-job", "quantum-lattice-pairing-result",

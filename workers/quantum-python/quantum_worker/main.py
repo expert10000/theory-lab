@@ -14,6 +14,7 @@ from quantum_worker.engines.many_body import quspin_availability, solve as many_
 from quantum_worker.engines.bose_hubbard import solve as bose_hubbard_solve
 from quantum_worker.engines.bose_chain import solve as bose_chain_solve
 from quantum_worker.engines.bose_chain_quench import solve as bose_chain_quench_solve
+from quantum_worker.engines.bose_chain_open import solve as bose_chain_open_solve
 from quantum_worker.engines.landau import solve as landau_solve
 from quantum_worker.engines.bdg_sector import solve as bdg_sector_solve
 from quantum_worker.engines.lattice_pairing import solve as lattice_pairing_solve
@@ -81,6 +82,8 @@ def resources():
     return result
 
 def dispatch(method, params):
+    if method == "quantum.boseChainOpen":
+        return bose_chain_open_solve(params)
     if method == "quantum.boseChainQuench":
         return bose_chain_quench_solve(params)
     if method == "quantum.boseChain":

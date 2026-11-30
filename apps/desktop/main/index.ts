@@ -32,6 +32,7 @@ import { BoseHubbardRunStore } from "./bose-hubbard-runs";
 import { BoseChainRunStore } from "./bose-chain-runs";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
+import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -48,6 +49,8 @@ import { isBoseChainQuenchRequest, isBoseChainQuenchResult } from "../../../pack
 import { boseChainQuenchJob, consistentBoseChainQuenchResult } from "../../../packages/models/bose-chain-quench";
 import { isBoseChainMeasurementRequest } from "../../../packages/contracts/bose-chain-measurement";
 import { boseChainMeasurement } from "../../../packages/models/bose-chain-measurement";
+import { boseChainOpenJob, isBoseChainOpenRequest, isBoseChainOpenResult } from "../../../packages/contracts/bose-chain-open";
+import { consistentBoseChainOpenResult } from "../../../packages/models/bose-chain-open";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
 import { assertBdGSectorJob, isBdGSectorResult } from "../../../packages/contracts/bdg-sector";
@@ -131,6 +134,7 @@ app.whenReady().then(() => {
   const boseChainRuns = new BoseChainRunStore(join(app.getPath("userData"), "bose-chain-runs"));
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
+  const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -357,6 +361,33 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid measurement run ID");
     return boseChainMeasurements.get(runId);
+  });
+  ipcMain.handle("quantum:bose-chain-open-run", async (event, request: unknown) => {
+    trusted(event);
+    if (!isBoseChainOpenRequest(request)) throw new Error("Invalid bounded open-chain request");
+    if (worker.status.state !== "READY" || !worker.status.capabilities?.engines.native.available)
+      throw new Error("Native worker is not ready");
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try {
+      const source = await boseChainQuenches.verified(request.sourceRunId);
+      if (source.resultSha256 !== request.sourceResultSha256)
+        throw new Error("Quench source changed after open-chain selection");
+      const job = boseChainOpenJob(source.result, source.resultSha256, request, `bho-${randomUUID()}`);
+      const output = await worker.request("quantum.boseChainOpen", job, 60000);
+      if (!isBoseChainOpenResult(output) || !consistentBoseChainOpenResult(job, output))
+        throw new Error("Worker returned an invalid open-chain result");
+      await boseChainOpenRuns.record(job, output);
+      return output;
+    } finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-bose-chain-open-runs", event => {
+    trusted(event); return boseChainOpenRuns.list();
+  });
+  ipcMain.handle("quantum:get-bose-chain-open-run", (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid open-chain run ID");
+    return boseChainOpenRuns.get(runId);
   });
   ipcMain.handle("quantum:list-companion-chapters", event => {
     trusted(event); return listCompanionChapters(companionRoot);

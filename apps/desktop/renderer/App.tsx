@@ -106,6 +106,7 @@ declare global {
       import("../../../packages/contracts/bose-chain").BoseChainBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
+      import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
       import("../../../packages/contracts/companion").CompanionBridge &
       import("../../../packages/contracts/landau").LandauBridge &
       import("../../../packages/contracts/bdg-sector").BdGSectorBridge &

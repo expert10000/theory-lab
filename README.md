@@ -14,6 +14,9 @@ interaction quench. The lab saves exact time samples, occupations and correlatio
 checks norm and energy conservation, and steps through those frames in Scenes.
 At any recorded frame, ideal number and parity readout saves exact Fock probabilities
 and reproducible seeded shots. Paired lattice views show what parity discards.
+The same frame can seed a bounded Lindblad continuation with local number dephasing
+or one-body loss. Verified samples show site occupations, correlations, parity
+probabilities, density-matrix diagnostics and N=0,1,2 sector weights.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.

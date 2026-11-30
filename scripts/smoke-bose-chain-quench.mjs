@@ -43,6 +43,24 @@ try {
   assert.match(await page.getByTestId("bose-chain-measurement-visual").textContent(),/Shot 2/);
   await page.getByRole("button",{name:"Show saved doublon shot ↗"}).click();
   assert.equal(await page.getByTestId("bose-chain-measurement-visual").locator(".bhm-card-title strong").nth(1).textContent(),"0 · 0 · 0");
+  await page.getByTestId("run-bose-chain-open").click();
+  await page.getByTestId("bose-chain-open-result").waitFor({timeout:45000});
+  const [dephasing] = await page.evaluate(()=>window.quantum.listBoseChainOpenRuns());
+  assert.equal(dephasing.channel,"dephasing");
+  assert.equal((await page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),dephasing.runId)).rows[20].sectorWeights[2] > .999999,true);
+  await page.getByLabel("Open-chain channel").selectOption("loss");
+  await page.getByTestId("run-bose-chain-open").click();
+  await page.getByTestId("bose-chain-open-result").waitFor({timeout:45000});
+  const openRuns = await page.evaluate(()=>window.quantum.listBoseChainOpenRuns());
+  const loss = openRuns.find(row=>row.channel==="loss");
+  assert.ok(loss);
+  assert.equal(openRuns.length,2);
+  const lossResult = await page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId);
+  assert.ok(lossResult.rows[20].sectorWeights[0]>.1);
+  assert.equal(await page.getByTestId("bose-chain-open-visual").locator("svg").count(),2);
+  await page.getByLabel("Open-chain recorded sample").fill("20");
+  if(process.env.QLAB_OPEN_CAPTURE)
+    await page.getByTestId("bose-chain-open-visual").screenshot({path:process.env.QLAB_OPEN_CAPTURE});
   if (process.env.QLAB_VISUAL_CAPTURE)
     await page.getByTestId("bose-chain-measurement-visual").screenshot({path:process.env.QLAB_VISUAL_CAPTURE});
   const frame = await page.evaluate(id=>window.quantum.getBoseChainQuenchScene(id,20),summary.runId);
@@ -62,7 +80,11 @@ try {
   await page.getByLabel("Quench recorded sample").fill("20");
   await page.getByTestId("bose-chain-measurement-lab").getByRole("button",{name:/Open seed run/}).click();
   await page.getByTestId("bose-chain-measurement-result").waitFor();
+  await page.getByTestId("bose-chain-open-lab").getByRole("button",{name:/Open loss/}).click();
+  await page.getByTestId("bose-chain-open-result").waitFor();
   await page.getByRole("tab",{name:"Runs"}).click();
+  await page.getByTestId("saved-chain-open-run").first().getByRole("button",{name:"Inspect saved open chain"}).click();
+  await page.getByTestId("chain-open-run-inspection").waitFor();
   await page.getByTestId("saved-chain-measurement-run").getByRole("button",{name:"Inspect saved measurement"}).click();
   await page.getByTestId("chain-measurement-run-inspection").waitFor();
   await page.getByTestId("saved-chain-quench-run").getByRole("button",{name:"Inspect saved quench"}).click();
@@ -73,10 +95,12 @@ try {
   await writeFile(parentFile,JSON.stringify(changed,null,2)+"\n");
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainQuenchScene(id,0),summary.runId),/integrity check/);
   await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainMeasurement(id),readout.runId),/integrity check/);
+  await assert.rejects(page.evaluate(id=>window.quantum.getBoseChainOpenRun(id),loss.runId),/integrity check/);
   await page.getByRole("button",{name:/Refresh runs/}).click();
   await page.getByTestId("saved-chain-quench-run").waitFor({state:"hidden"});
   await page.getByTestId("saved-chain-measurement-run").waitFor({state:"hidden"});
-  console.log(`Bose–Hubbard quench desktop path verified: ${summary.runId}`);
+  await page.getByTestId("saved-chain-open-run").waitFor({state:"hidden"});
+  console.log(`Bose–Hubbard quench, readout and open-chain desktop paths verified: ${summary.runId}`);
 } finally {
   if (desktop) await desktop.close();
   await rm(profile,{recursive:true,force:true});

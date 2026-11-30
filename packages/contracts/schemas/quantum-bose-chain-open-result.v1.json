@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/quantum-bose-chain-open-result.v1.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema", "jobId", "runId", "status", "source", "model", "grid", "basis", "parityPatterns", "rows", "diagnostics", "provenance"],
+  "properties": {
+    "schema": {"const": "quantum-bose-chain-open-result/v1"},
+    "jobId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "status": {"const": "completed"},
+    "source": {"$ref": "#/definitions/source"},
+    "model": {"$ref": "#/definitions/model"},
+    "grid": {"$ref": "#/definitions/grid"},
+    "basis": {"type": "object", "additionalProperties": false,
+      "required": ["occupations", "ordering"], "properties": {
+        "occupations": {"type": "array", "minItems": 10, "maxItems": 15,
+          "items": {"type": "array", "minItems": 3, "maxItems": 4,
+            "items": {"type": "integer", "minimum": 0, "maximum": 2}}},
+        "ordering": {"const": "particle number ascending, then lexicographic occupations ascending"}
+      }},
+    "parityPatterns": {"type": "array", "minItems": 7, "maxItems": 11,
+      "items": {"type": "array", "minItems": 3, "maxItems": 4,
+        "items": {"type": "integer", "minimum": 0, "maximum": 1}}},
+    "rows": {"type": "array", "minItems": 21, "maxItems": 21,
+      "items": {"type": "object", "additionalProperties": false,
+        "required": ["index", "time", "densityRe", "densityIm", "occupation", "coherenceRe", "coherenceIm", "connectedDensity", "sectorWeights", "parityProbabilities", "trace", "purity"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 0, "maximum": 20},
+          "time": {"type": "number", "minimum": 0, "maximum": 5},
+          "densityRe": {"$ref": "#/definitions/density"},
+          "densityIm": {"$ref": "#/definitions/density"},
+          "occupation": {"$ref": "#/definitions/sites"},
+          "coherenceRe": {"$ref": "#/definitions/bonds"},
+          "coherenceIm": {"$ref": "#/definitions/bonds"},
+          "connectedDensity": {"$ref": "#/definitions/bonds"},
+          "sectorWeights": {"type": "array", "minItems": 3, "maxItems": 3,
+            "items": {"type": "number", "minimum": -0.000001, "maximum": 1.000001}},
+          "parityProbabilities": {"type": "array", "minItems": 7, "maxItems": 11,
+            "items": {"type": "number", "minimum": -0.000001, "maximum": 1.000001}},
+          "trace": {"type": "number", "minimum": 0.999999, "maximum": 1.000001},
+          "purity": {"type": "number", "minimum": 0, "maximum": 1.000001}
+        }}},
+    "diagnostics": {"type": "object", "additionalProperties": false,
+      "required": ["maximumTraceError", "maximumHermiticityError", "minimumEigenvalue"],
+      "properties": {
+        "maximumTraceError": {"type": "number", "minimum": 0, "maximum": 0.000001},
+        "maximumHermiticityError": {"type": "number", "minimum": 0, "maximum": 0.000001},
+        "minimumEigenvalue": {"type": "number", "minimum": -0.000001, "maximum": 1}
+      }},
+    "provenance": {"type": "object", "additionalProperties": false,
+      "required": ["pythonVersion", "workerVersion", "computedAt", "durationMs"], "properties": {
+        "pythonVersion": {"type": "string", "minLength": 1},
+        "workerVersion": {"type": "string", "minLength": 1},
+        "computedAt": {"type": "string", "minLength": 20},
+        "durationMs": {"type": "number", "minimum": 0}
+      }}
+  },
+  "definitions": {
+    "source": {"type": "object", "additionalProperties": false,
+      "required": ["runId", "resultSha256", "sampleIndex", "time"], "properties": {
+        "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+        "resultSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "sampleIndex": {"type": "integer", "minimum": 0, "maximum": 60},
+        "time": {"type": "number", "minimum": 0, "maximum": 10}
+      }},
+    "model": {"type": "object", "additionalProperties": false,
+      "required": ["type", "parameters"], "properties": {
+        "type": {"const": "bose_hubbard_chain_open"},
+        "parameters": {"type": "object", "additionalProperties": false,
+          "required": ["sites", "initialParticles", "interactionRatio", "hopping", "boundary", "channel", "rate"],
+          "properties": {
+            "sites": {"type": "integer", "minimum": 3, "maximum": 4},
+            "initialParticles": {"const": 2},
+            "interactionRatio": {"type": "number", "minimum": 0, "maximum": 20},
+            "hopping": {"const": 1}, "boundary": {"const": "open"},
+            "channel": {"enum": ["dephasing", "loss"]},
+            "rate": {"type": "number", "minimum": 0, "maximum": 1}
+          }}
+      }},
+    "grid": {"type": "object", "additionalProperties": false,
+      "required": ["duration", "samples", "timeUnits"], "properties": {
+        "duration": {"type": "number", "exclusiveMinimum": 0, "maximum": 5},
+        "samples": {"const": 21}, "timeUnits": {"const": "hbar/J"}
+      }},
+    "density": {"type": "array", "minItems": 55, "maxItems": 120,
+      "items": {"type": "number", "minimum": -1.000001, "maximum": 1.000001}},
+    "sites": {"type": "array", "minItems": 3, "maxItems": 4,
+      "items": {"type": "number", "minimum": -0.000001, "maximum": 2.000001}},
+    "bonds": {"type": "array", "minItems": 2, "maxItems": 3,
+      "items": {"type": "number", "minimum": -4, "maximum": 4}}
+  }
+}

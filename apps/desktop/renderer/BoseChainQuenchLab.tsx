@@ -3,6 +3,7 @@ import type { BoseChainQuenchResult, BoseChainQuenchSummary } from "../../../pac
 import type { BoseChainRunSummary } from "../../../packages/contracts/bose-chain";
 import { BoseChainQuenchVisual } from "./BoseChainQuenchVisual";
 import { BoseChainMeasurementLab } from "./BoseChainMeasurementLab";
+import { BoseChainOpenLab } from "./BoseChainOpenLab";
 
 export function BoseChainQuenchLab({ ready, onViewScene, chainRevision = 0 }: {
   ready: boolean; onViewScene?: (runId: string, sampleIndex: number) => void; chainRevision?: number;
@@ -81,6 +82,7 @@ export function BoseChainQuenchLab({ ready, onViewScene, chainRevision = 0 }: {
       <button type="button" data-testid="view-bose-chain-quench-scene" disabled={busy}
         onClick={()=>onViewScene?.(result.runId,sampleIndex)}>Open this recorded frame in Scenes ↗</button>
       <BoseChainMeasurementLab key={`${result.runId}-${sampleIndex}`} source={result} sourceHash={summary.resultSha256} sampleIndex={sampleIndex}/>
+      <BoseChainOpenLab key={`open-${result.runId}-${sampleIndex}`} ready={ready} source={result} sourceHash={summary.resultSha256} sampleIndex={sampleIndex}/>
     </div>}
     <div className="bhq-saved"><h5>Saved quenches</h5>{!saved.length?<p>No verified quench runs yet.</p>:
       <div className="dynamics-actions">{saved.map(row=><button type="button" key={row.runId} disabled={busy} onClick={()=>void open(row.runId)}>
