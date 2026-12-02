@@ -4,6 +4,7 @@ import type { BoseChainRunSummary } from "../../../packages/contracts/bose-chain
 import { BoseChainQuenchVisual } from "./BoseChainQuenchVisual";
 import { BoseChainMeasurementLab } from "./BoseChainMeasurementLab";
 import { BoseChainOpenLab } from "./BoseChainOpenLab";
+import { BoseChainEntanglementLab } from "./BoseChainEntanglementLab";
 
 export function BoseChainQuenchLab({ ready, onViewScene, chainRevision = 0 }: {
   ready: boolean; onViewScene?: (runId: string, sampleIndex: number) => void; chainRevision?: number;
@@ -79,6 +80,7 @@ export function BoseChainQuenchLab({ ready, onViewScene, chainRevision = 0 }: {
         <div><small>MAX NORM DRIFT</small><strong>{result.diagnostics.maximumNormDrift.toExponential(2)}</strong></div>
         <div><small>MAX ENERGY DRIFT</small><strong>{result.diagnostics.maximumEnergyDriftJ.toExponential(2)} J</strong></div></div>
       <BoseChainQuenchVisual result={result} sampleIndex={sampleIndex} onSelect={setSampleIndex}/>
+      <BoseChainEntanglementLab source={result} sourceHash={summary.resultSha256} sampleIndex={sampleIndex}/>
       <button type="button" data-testid="view-bose-chain-quench-scene" disabled={busy}
         onClick={()=>onViewScene?.(result.runId,sampleIndex)}>Open this recorded frame in Scenes ↗</button>
       <BoseChainMeasurementLab key={`${result.runId}-${sampleIndex}`} source={result} sourceHash={summary.resultSha256} sampleIndex={sampleIndex}/>

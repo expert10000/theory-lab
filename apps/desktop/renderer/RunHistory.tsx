@@ -16,6 +16,8 @@ import type { BoseChainPhotonProxyBridge, BoseChainPhotonProxyResult, BoseChainP
 import { BoseChainPhotonProxyVisual } from "./BoseChainPhotonProxyLab";
 import type { BoseChainImageBridge, BoseChainImageResult, BoseChainImageSummary } from "../../../packages/contracts/bose-chain-image";
 import { BoseChainImageVisual } from "./BoseChainImageLab";
+import type { BoseChainEntanglementBridge } from "../../../packages/contracts/bose-chain-entanglement";
+import { BoseChainEntanglementRuns } from "./BoseChainEntanglementRuns";
 import { MODEL_REGISTRY, type EvolutionModelId } from "../../../packages/models";
 import { CAVITY_REGISTRY, type CavityModelId } from "../../../packages/models/cavity";
 import {supportsScene} from "../../../packages/quantum-scene/from-result";
@@ -28,7 +30,7 @@ function evolutionLabel(model:string){return evolutionModels.includes(model as E
 const cavityModels:readonly CavityModelId[]=["jaynes_cummings","quantum_rabi"];
 function cavityLabel(model:string){return cavityModels.includes(model as CavityModelId)?CAVITY_REGISTRY[model as CavityModelId].label:null;}
 
-export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
+export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,onOpenCavity,onOpenLindblad,onOpenCircuit,onOpenManyBody,onOpenSweep,onOpenTopology,onOpenOrbital,onOpenOscillator,onAnalyze,onViewScene,onFigure,onOpenAtlas,onOpenDimer,onOpenDimerTheory,onViewDimerScene,onViewChainScene,onViewChainQuenchScene }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge;onOpenSpectrum?:(runId:string)=>Promise<void>;onOpenRabi?:(runId:string)=>Promise<void>;onOpenEvolution?:(runId:string)=>Promise<void>;onOpenCavity?:(runId:string)=>Promise<void>;onOpenLindblad?:(runId:string)=>Promise<void>;onOpenCircuit?:(runId:string)=>Promise<void>;onOpenManyBody?:(runId:string)=>Promise<void>;onOpenSweep?:(runId:string)=>Promise<void>;onOpenTopology?:(runId:string)=>Promise<void>;onOpenOrbital?:(runId:string)=>Promise<void>;onOpenOscillator?:(runId:string)=>Promise<void>;onAnalyze?:()=>void;onViewScene?:(runId:string,view:SceneView)=>void;onFigure?:(runId:string)=>void;onOpenAtlas?:(id:string)=>void;onOpenDimer?:(runId:string)=>void;onOpenDimerTheory?:(runId:string)=>void;onViewDimerScene?:(runId:string,stateIndex:number)=>void;onViewChainScene?:(runId:string,stateIndex:number)=>void;onViewChainQuenchScene?:(runId:string,sampleIndex:number)=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns,setDimerRuns]=useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns,setChainRuns]=useState<BoseChainRunSummary[]>([]);
@@ -360,6 +362,7 @@ export function RunHistory({ bridge,onOpenSpectrum,onOpenRabi,onOpenEvolution,on
         {onViewChainQuenchScene&&<button type="button" onClick={()=>onViewChainQuenchScene(quenchSelection.result.runId,quenchSelection.sampleIndex)}>View this recorded frame in Scenes ↗</button>}
       </div>}
     </section>
+    <BoseChainEntanglementRuns bridge={bridge} onViewScene={onViewChainQuenchScene}/>
     <section className="panel" data-testid="chain-runs"><p className="eyebrow">RBC-3 / SEPARATE VERIFIED RUN CONTRACT</p><h3>Saved Bose–Hubbard chain runs</h3>
       <p>Three to five open sites, fixed N. Open a run to recheck its saved eigenvectors and correlations before showing values.</p>
       {chainRuns.length===0?<p>No verified chain runs yet. Open Bose–Hubbard in the Atlas to create one.</p>:

@@ -3,6 +3,9 @@ import type { QuantumBridge, RunSummary } from "../../../packages/contracts";
 import type { BoseHubbardBridge, BoseHubbardRunSummary } from "../../../packages/contracts/bose-hubbard";
 import type { BoseChainBridge, BoseChainRunSummary } from "../../../packages/contracts/bose-chain";
 import type { BoseChainQuenchBridge, BoseChainQuenchSummary } from "../../../packages/contracts/bose-chain-quench";
+import type { BoseChainEntanglementBridge, BoseChainEntanglementResult,
+  BoseChainEntanglementSummary } from "../../../packages/contracts/bose-chain-entanglement";
+import { BoseChainEntanglementVisual } from "./BoseChainEntanglementLab";
 import type { ScenePayload } from "../../../packages/quantum-scene";
 import type { SceneHandoffReceipt } from "../../../packages/quantum-scene/handoff";
 import { supportsScene } from "../../../packages/quantum-scene/from-result";
@@ -17,11 +20,14 @@ import {StreamViewer,type SceneStreamSource} from "../../../packages/quantum-3d/
 import {sceneFocusForLaunch,type SceneLaunch} from "./scene-bridge";
 import "../../../packages/quantum-3d/scene.css";
 
-export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
+export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainEntanglementBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns, setDimerRuns] = useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns, setChainRuns] = useState<BoseChainRunSummary[]>([]);
   const [quenchRuns, setQuenchRuns] = useState<BoseChainQuenchSummary[]>([]);
+  const [entanglementRuns, setEntanglementRuns] = useState<BoseChainEntanglementSummary[]>([]);
+  const [entanglementResult, setEntanglementResult] = useState<BoseChainEntanglementResult|null>(null);
+  const [entanglementCut, setEntanglementCut] = useState(1);
   const [quenchRunId, setQuenchRunId] = useState(launch?.source==="bose_chain_quench"?launch.runId:"");
   const [quenchSampleIndex, setQuenchSampleIndex] = useState(launch?.source==="bose_chain_quench"?launch.stateIndex??0:0);
   const [chainRunId, setChainRunId] = useState(launch?.source==="bose_chain"?launch.runId:"");
@@ -54,6 +60,8 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
           : source === "bose_chain_quench" ? quenchPayload : savedPayload;
   const selectedChain = chainRuns.find(row => row.runId === chainRunId);
   const selectedQuench = quenchRuns.find(row => row.runId === quenchRunId);
+  const selectedEntanglement = entanglementRuns.find(row => row.sourceRunId===quenchRunId &&
+    row.sourceResultSha256===selectedQuench?.resultSha256);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [handoff,setHandoff]=useState<SceneHandoffReceipt|null>(null);
@@ -75,6 +83,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       setChainRunId(current => chains.some(row=>row.runId===current)?current:chains[0]?.runId??"");
       const quenches = await bridge.listBoseChainQuenches();
       setQuenchRuns(quenches);
+      setEntanglementRuns(await bridge.listBoseChainEntanglements());
       setQuenchRunId(current => quenches.some(row=>row.runId===current)?current:quenches[0]?.runId??"");
       setRunId((current) =>
         values.some((r) => r.runId === current)
@@ -167,6 +176,15 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       .finally(() => { if (request===quenchSequence.current) setBusy(false); });
     return () => { quenchSequence.current++; };
   },[bridge,quenchRunId,quenchSampleIndex,source]);
+  useEffect(() => {
+    let active = true;
+    setEntanglementResult(null);
+    if (source !== "bose_chain_quench" || !selectedEntanglement) return;
+    void bridge.getBoseChainEntanglement(selectedEntanglement.runId)
+      .then(value => { if (active) setEntanglementResult(value); })
+      .catch(error => { if (active) setMessage(error instanceof Error?error.message:String(error)); });
+    return () => { active = false; };
+  }, [bridge, source, quenchRunId, quenchSampleIndex, selectedEntanglement?.runId]);
   async function importScene() {
     setBusy(true);
     setMessage("");
@@ -358,6 +376,13 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
           <button type="button" disabled={busy||!quenchRunId} onClick={()=>{setSource("bose_chain_quench");setIntent(null);}}>View recorded frame</button>
           {source==="bose_chain_quench"&&<button type="button" onClick={onOpenDimer}>Back to Bose–Hubbard lab ↗</button>}
         </div>
+        {source==="bose_chain_quench"&&entanglementResult&&selectedEntanglement&&
+          entanglementResult.frames[quenchSampleIndex]&&<section className="bhe-scene-panel" data-testid="scene-entanglement-frame">
+          <p className="eyebrow">VERIFIED SAVED MODE ENTANGLEMENT · RECORDED FRAME {quenchSampleIndex+1}</p>
+          <p>Analysis <code>{selectedEntanglement.runId}</code> · SHA-256 <code>{selectedEntanglement.resultSha256}</code></p>
+          <BoseChainEntanglementVisual result={entanglementResult} sampleIndex={quenchSampleIndex}
+            cutIndex={entanglementCut} onCut={setEntanglementCut}/>
+        </section>}
         <div className="scene-run-controls">
           <label>Saved Bose–Hubbard chain
             <select aria-label="Saved chain run" value={chainRunId} disabled={busy}

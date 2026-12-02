@@ -37,6 +37,7 @@ import { BoseChainTrajectoryRunStore } from "./bose-chain-trajectory-runs";
 import { BoseChainObservationRunStore } from "./bose-chain-observation-runs";
 import { BoseChainPhotonProxyRunStore } from "./bose-chain-photon-proxy-runs";
 import { BoseChainImageRunStore } from "./bose-chain-image-runs";
+import { BoseChainEntanglementRunStore } from "./bose-chain-entanglement-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -62,6 +63,8 @@ import { isBoseChainPhotonProxyRequest } from "../../../packages/contracts/bose-
 import { boseChainPhotonProxy } from "../../../packages/models/bose-chain-photon-proxy";
 import { isBoseChainImageRequest } from "../../../packages/contracts/bose-chain-image";
 import { boseChainImage } from "../../../packages/models/bose-chain-image";
+import { isBoseChainEntanglementRequest } from "../../../packages/contracts/bose-chain-entanglement";
+import { boseChainEntanglement } from "../../../packages/models/bose-chain-entanglement";
 import { consistentBoseChainOpenResult } from "../../../packages/models/bose-chain-open";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
@@ -151,6 +154,7 @@ app.whenReady().then(() => {
   const boseChainObservationRuns = new BoseChainObservationRunStore(join(app.getPath("userData"), "bose-chain-observations"), boseChainTrajectoryRuns);
   const boseChainPhotonProxyRuns = new BoseChainPhotonProxyRunStore(join(app.getPath("userData"), "bose-chain-photon-proxies"), boseChainTrajectoryRuns);
   const boseChainImageRuns = new BoseChainImageRunStore(join(app.getPath("userData"), "bose-chain-images"), boseChainTrajectoryRuns);
+  const boseChainEntanglementRuns = new BoseChainEntanglementRunStore(join(app.getPath("userData"), "bose-chain-entanglements"), boseChainQuenches);
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -358,6 +362,25 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid chain quench run ID");
     return boseChainQuenches.get(runId);
+  });
+  ipcMain.handle("quantum:bose-chain-entanglement-run", async (event, request: unknown) => {
+    trusted(event);
+    if (!isBoseChainEntanglementRequest(request)) throw new Error("Invalid bounded entanglement request");
+    const source = await boseChainQuenches.verified(request.sourceRunId);
+    if (source.resultSha256 !== request.sourceResultSha256)
+      throw new Error("Quench source changed after entanglement selection");
+    const result = boseChainEntanglement(source.result, source.resultSha256,
+      `bhe-${randomUUID()}`, new Date().toISOString());
+    await boseChainEntanglementRuns.record(request, result);
+    return result;
+  });
+  ipcMain.handle("quantum:list-bose-chain-entanglements", event => {
+    trusted(event); return boseChainEntanglementRuns.list();
+  });
+  ipcMain.handle("quantum:get-bose-chain-entanglement", (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid entanglement run ID");
+    return boseChainEntanglementRuns.get(runId);
   });
   ipcMain.handle("quantum:bose-chain-measurement-run", async (event, request: unknown) => {
     trusted(event);
