@@ -108,6 +108,7 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQue
   oscillatorAnharmonic: (job) => ipcRenderer.invoke("quantum:oscillator-anharmonic", job),
   topology: (job) => ipcRenderer.invoke("quantum:topology", job),
   openAtlasSource: (id) => ipcRenderer.invoke("quantum:open-atlas-source", id),
+  openChapter51Source: () => ipcRenderer.invoke("quantum:open-chapter51-source"),
   cancel: (jobId) => ipcRenderer.invoke("quantum:cancel", jobId),
   readData: (jobId) => ipcRenderer.invoke("quantum:read-data", jobId),
   onProgress: (listener) => {

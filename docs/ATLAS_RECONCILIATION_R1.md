@@ -2,7 +2,7 @@
 
 Pinned theory revision: `48e2036ba7c7dd5c79d54749341a79d41770cbb7` (https://github.com/expert10000/theory).
 
-68 reference definitions; 7 declared theory-example bindings; 12 tested Lab bindings; 5 web compute bindings; 7 bound models with saved scene adapters.
+68 reference definitions; 7 declared theory-example bindings; 12 tested Lab bindings; 5 web compute bindings; 8 bound models with saved scene adapters.
 
 R1 is implemented: the catalog, capability map and UI explanations are reconciled. No new physics executor, job/result protocol, scene format or Math3D integration is introduced. The canonical Atlas remains the metadata source; Lab owns its explicit tested parameter adapters. This map is an implementation inventory, not an execution authorization registry or the R5 contract freeze.
 
@@ -101,7 +101,7 @@ All nine bindings and the original 48 formula/basis/parameter definitions are pr
 | `floquet_two_level` | yes | no | evolve | standard | Lab uses A_lab cos(ωt + φ) σx/2: A_lab = 2A_Atlas, φ = 0, ħ = 1. Quasienergies are modulo ω. |
 | `driven_harmonic_oscillator` | yes | no | not accepted | — | Bounded monochromatic subset only: hbar=1, epsilon(t)=epsilon0 exp[-i nu(t-tStart)], \|epsilon0\|<=.5. Atlas epsilon is model-defined, not a numeric default: Lab explicitly chooses epsilon0=.2, nu=1, projected vacuum/coherent input and finite cutoff/time/grid. Lab H includes omega/2 identity relative to Atlas omega N; subtract omega/2 for absolute energy and retain the associated global phase. No general envelope, damping, parametric/anharmonic/ND model, web compute or scene adapter. |
 | `qwz` | yes | yes | topology | standard, bands | Atlas H(k)=sin kₓ σx+sin kᵧ σy+(m+cos kₓ+cos kᵧ)σz, with lattice spacing, hopping scale and ħ set to 1. The lab computes the lower-band FHS Chern number and an independent midpoint Berry-curvature integral; at m=−2, 0, 2 the invariant is undefined. |
-| `two_level_pauli` | yes | yes | diagonalize | — | Subspace d₀ = dᵧ = 0; lab Δ = 2d_z and Ω = 2d_x. Atlas's full four-parameter model is not implemented. |
+| `two_level_pauli` | yes | yes | diagonalize | standard | Subspace d₀ = dᵧ = 0; lab Δ = 2d_z and Ω = 2d_x. Atlas's full four-parameter model is not implemented. |
 | `ising_chain` | yes | no | not accepted | standard | Finite open chain, four sites, zero longitudinal field. Lab H = −JΣσᶻᵢσᶻᵢ₊₁ − hΣσˣᵢ; no thermodynamic-limit claim. |
 
 Saved scenes can be viewed/imported in desktop and web even when the web has no compute form. No scene adapter is claimed for cavity, Lindblad, transmon, sweeps or static-spectrum results. Generic geometry/field primitives are not evidence that a Hamiltonian has a numerical adapter.
@@ -119,7 +119,7 @@ The central MODEL_REGISTRY covers five two-level models. Other families use thei
 | `damped_harmonic_oscillator` | packages/models/oscillator-damped.ts | oscillator_damped | native, qutip | no | — | — |
 | `driven_harmonic_oscillator` | packages/models/oscillator-drive.ts | oscillator_drive, oscillator_pulse | native, qutip | no | — | — |
 | `harmonic_oscillator` | packages/models/oscillator.ts | oscillator, oscillator_evolve | native, qutip | no | — | — |
-| `two_level` | packages/models/index.ts | diagonalize | native, qutip | yes | diagonalize | — |
+| `two_level` | packages/models/index.ts | diagonalize | native, qutip | yes | diagonalize | diagonalize / standard |
 | `driven_two_level` | packages/models/index.ts | evolve, sweep | native, qutip, dynamiqs | yes | evolve | evolve / standard |
 | `landau_zener` | packages/models/index.ts | evolve, sweep | native, qutip, dynamiqs | no | evolve | evolve / standard |
 | `stuckelberg` | packages/models/index.ts | evolve, sweep | native, qutip, dynamiqs | no | evolve | evolve / standard |
@@ -147,7 +147,7 @@ The central MODEL_REGISTRY covers five two-level models. Other families use thei
 - **damped_harmonic_oscillator**: D1: bounded loss/thermal Lindblad oscillator in a finite Fock basis. No Atlas binding, web computation, scene adapter or Math3D coupling.
 - **driven_harmonic_oscillator**: D1: bounded monochromatic and declarative Gaussian complex forcing (packages/models/oscillator-pulse.ts), Fock/projected-coherent inputs, dimensionless q,p and hbar=1. Includes omega/2 Atlas energy offset; existing Atlas preset remains monochromatic. No arbitrary waveform, damping, parametric/anharmonic/ND or scene/Math3D adapter.
 - **harmonic_oscillator**: D1: static spectrum/stationary density plus bounded free Fock/coherent evolution (packages/models/oscillator-dynamics.ts); dimensionless q,p and hbar=1. Atlas binding still loads static defaults. No driven/anharmonic/ND model or 3D scene adapter.
-- **two_level**: Restricted real two-level Hamiltonian; not all four Pauli coefficients.
+- **two_level**: Restricted real two-level Hamiltonian; Chapter 51 coupled-well scene uses saved levels and localized-basis populations with an analytic detuning guide. Not all four Pauli coefficients or a spatial double-well solver.
 - **driven_two_level**: Classical periodic drive; web has evolution controls, not sweeps.
 - **landau_zener**: Finite-time linear passage; not asymptotic scattering.
 - **stuckelberg**: Finite-time double passage; no distinct canonical Atlas binding.

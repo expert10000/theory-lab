@@ -17,7 +17,7 @@ import driveBaseline from "../packages/atlas/fixtures/bindings-d1-drive.v1.json"
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 
-test("R5 freezes complete additive metadata without changing existing scientific protocols or bindings", () => {
+test("R5 retains scientific bindings while recording the reviewed Chapter 51 scene addition", () => {
   assertAtlasLabFreeze(frozen);
   assert.ok(new Ajv({ strict: true }).compile(schema)(frozen));
   const actual = atlasLabFreezeManifest(
@@ -35,11 +35,20 @@ test("R5 freezes complete additive metadata without changing existing scientific
   assert.equal(frozen.catalogSha256,r5.catalogSha256,"all 68 source definitions and source-example references unchanged");
   assert.equal(freeBaseline.bindings.length,10);
   assert.equal(driveBaseline.bindings.length,11);
-  for(const previous of driveBaseline.bindings)assert.deepEqual(actual.entries.find(e=>e.atlasId===previous.atlasId),previous,`preserve all eleven Atlas load presets: ${previous.atlasId}`);
-  for(const previous of freeBaseline.bindings)assert.deepEqual(actual.entries.find(e=>e.atlasId===previous.atlasId),previous,`preserve all ten previously delivered bindings: ${previous.atlasId}`);
+  const preservedWithSceneAddition = (previous: typeof driveBaseline.bindings[number]) => {
+    const current=actual.entries.find(e=>e.atlasId===previous.atlasId)!;
+    if(previous.atlasId!=="two_level_pauli")assert.deepEqual(current,previous,`preserve Atlas load preset: ${previous.atlasId}`);
+    else {
+      assert.deepEqual(current.binding?.sceneViews,["standard"],"Chapter 51 adds only the verified static scene");
+      assert.deepEqual({...current,binding:{...current.binding,sceneViews:[]}},previous);
+    }
+  };
+  for(const previous of driveBaseline.bindings)preservedWithSceneAddition(previous);
+  for(const previous of freeBaseline.bindings)preservedWithSceneAddition(previous);
   for(const row of r5.entries){
     const current=actual.entries.find(e=>e.atlasId===row.atlasId)!;
-    if(!["harmonic_oscillator","driven_harmonic_oscillator","rice_mele"].includes(row.atlasId))assert.deepEqual(current,row,`preserve R5 row ${row.atlasId}`);
+    if(!["harmonic_oscillator","driven_harmonic_oscillator","rice_mele","two_level_pauli"].includes(row.atlasId))assert.deepEqual(current,row,`preserve R5 row ${row.atlasId}`);
+    else if(row.atlasId==="two_level_pauli"){assert.deepEqual(current.binding?.sceneViews,["standard"]);assert.deepEqual({...current,binding:{...current.binding,sceneViews:[]}},row);}
     else if(row.atlasId==="rice_mele"){assert.equal(current.binding?.operation,"topology");assert.equal(current.executionReview,"accepted-binding");}
     else {assert.equal(current.binding?.operation,row.atlasId==="harmonic_oscillator"?"oscillator":"oscillator_drive");assert.equal(current.executionReview,"accepted-binding");assert.deepEqual(current.relatedModelIds,row.relatedModelIds);}
   }

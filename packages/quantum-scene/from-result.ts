@@ -1,4 +1,5 @@
 import type { QuantumResult } from "../contracts";
+import { coupledWellEnergy, coupledWellFromRun } from "../models/chapter51-coupled-well";
 import { SceneBuilder } from "./builder";
 import { addReciprocalGuides } from "./reciprocal";
 import { bandSceneFromResult, bbhFiniteSceneFromResult, kitaevFiniteSceneFromResult } from "./bands";
@@ -10,7 +11,7 @@ import { riceMelePumpSceneFromResult } from "./rice-mele-pump";
 import { assertScene, decodeDataset, verifyScenePayload, type QuantumScene, type SceneObject, type ScenePayload } from "./index";
 
 export function supportsScene(operation: string, model: string): boolean {
-  return operation === "evolve" || (operation === "topology" && ["ssh", "rice_mele", "rice_mele_pump", "qwz", "bhz", "bhz_general", "bbh", "kitaev_chain", "weyl_minimal", "nodal_line_two_band", "landau_continuum", "hofstadter"].includes(model)) || (operation === "orbital" && model === "hydrogenic") || (operation === "many_body" && model === "ising_chain");
+  return (operation === "diagonalize" && model === "two_level") || operation === "evolve" || (operation === "topology" && ["ssh", "rice_mele", "rice_mele_pump", "qwz", "bhz", "bhz_general", "bbh", "kitaev_chain", "weyl_minimal", "nodal_line_two_band", "landau_continuum", "hofstadter"].includes(model)) || (operation === "orbital" && model === "hydrogenic") || (operation === "many_body" && model === "ising_chain");
 }
 export async function sceneFromResult(result: QuantumResult, data: Uint8Array | null, resultSha256: string,
   digest: (bytes: Uint8Array) => Promise<string>): Promise<ScenePayload> {
@@ -51,7 +52,45 @@ export async function sceneFromResult(result: QuantumResult, data: Uint8Array | 
   function object(id: string, label: string, kind: SceneObject["kind"], positions: string, color: string, refs: Partial<SceneObject> = {}) {
     scene.objects.push({ id, label, kind, positions, visible: true, style: { color, opacity: 1, size: kind === "point-cloud" ? .14 : 1 }, ...refs });
   }
-  if (result.operation === "orbital") {
+  if (result.operation === "diagonalize") {
+    const well = coupledWellFromRun(result);
+    const extent = Math.max(1.2, Math.abs(well.detuning) * 1.25, 4 * Math.abs(well.tunnel));
+    const points = 121, lowerCurve: number[] = [], upperCurve: number[] = [];
+    for (let i = 0; i < points; i++) {
+      const detuning = -extent + 2 * extent * i / (points - 1);
+      const energy = coupledWellEnergy(detuning, well.tunnel);
+      lowerCurve.push(detuning, 0, -energy);
+      upperCurve.push(detuning, 0, energy);
+    }
+    scene.title = "Chapter 51 · coupled-well anticrossing";
+    scene.coordinates = { handedness: "right", axes: ["detuning δ", "schematic display row", "energy / population display height"],
+      units: ["normalized energy", "schematic", "normalized energy / dimensionless"] };
+    scene.camera = { position: [extent * .7, -Math.max(3, extent * 2), Math.max(2.5, extent * 1.25)],
+      target: [0, -.45, 0], up: [0, 0, 1] };
+    object("lower-branch", "E− = −√((δ/2)² + t²)", "polyline", await dataset("lower-branch", lowerCurve, 3, "δ, display row, normalized energy"), "#79d9c1");
+    object("upper-branch", "E+ = +√((δ/2)² + t²)", "polyline", await dataset("upper-branch", upperCurve, 3, "δ, display row, normalized energy"), "#f2b36f");
+    object("saved-levels", "Saved run eigenenergies at selected δ", "point-cloud",
+      await dataset("saved-levels", [well.detuning, 0, well.lower, well.detuning, 0, well.upper], 3, "δ, display row, normalized energy"), "#f7f5eb");
+    scene.objects[scene.objects.length - 1].style.size = .2;
+    object("minimum-gap", `Minimum gap 2|t| = ${well.minimumGap.toPrecision(4)}`, "polyline",
+      await dataset("minimum-gap", [0, 0, -Math.abs(well.tunnel), 0, 0, Math.abs(well.tunnel)], 3, "δ, display row, normalized energy"), "#9baabe");
+    if (well.states) {
+      const barBase = -Math.max(1.2, extent * .7), barScale = Math.max(.5, extent * .45);
+      for (const [level, state] of well.states.entries()) {
+        const row = level === 0 ? -1.1 : -2.0;
+        const positions = [-.55, row, barBase, .55, row, barBase];
+        object(`level-${level}-wells`, `${level === 0 ? "Lower" : "Upper"} eigenstate · localized |L⟩ and |R⟩`, "point-cloud",
+          await dataset(`level-${level}-wells`, positions, 3, "schematic well position / display row"), level === 0 ? "#79d9c1" : "#f2b36f");
+        scene.objects[scene.objects.length - 1].style.size = .16;
+        object(`level-${level}-populations`, `${level === 0 ? "Lower" : "Upper"} state · P(L)=${state.populations[0].toFixed(3)}, P(R)=${state.populations[1].toFixed(3)}`, "vectors",
+          await dataset(`level-${level}-bar-origins`, positions, 3, "schematic well position / display row"),
+          level === 0 ? "#79d9c1" : "#f2b36f", {
+            values: await dataset(`level-${level}-bar-values`, state.populations.flatMap(p => [0, 0, p * barScale]), 3, "scaled probability display height") });
+      }
+      scene.annotations.push({ id: "local-basis", text: "|L⟩ and |R⟩ are localized basis states; bar heights encode saved probabilities, not spatial wavefunctions", position: [0, -1.5, barBase + barScale + .25] });
+    } else scene.annotations.push({ id: "state-unavailable", text: "Saved spectrum has no unique resolved eigenstates; energy curves only", position: [0, -1.5, 0] });
+    scene.annotations.push({ id: "chapter51-model", text: `Chapter 51 model · δ=Δ=${well.detuning}, t=Ω/2=${well.tunnel} · source run gap ${well.gap.toPrecision(5)} · schematic display`, position: [0, 0, Math.max(well.upper, .5) + .4] });
+  } else if (result.operation === "orbital") {
     if (!data || data.byteLength !== result.data.bytes || await digest(data) !== result.data.sha256) throw new Error("Orbital source artifact failed integrity check");
     const p = result.model.parameters, samples = decodeDataset(data);
     if (samples.length !== p.grid ** 3 * 2 || !samples.every(Number.isFinite)) throw new Error("Invalid orbital source layout");

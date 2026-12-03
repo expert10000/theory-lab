@@ -60,8 +60,8 @@ export const LAB_IMPLEMENTATIONS: Record<LabModelId, LabImplementation> = {
     ["native", "qutip"],
     true,
     ["diagonalize"],
-    [],
-    "Restricted real two-level Hamiltonian; not all four Pauli coefficients.",
+    ["standard"],
+    "Restricted real two-level Hamiltonian; Chapter 51 coupled-well scene uses saved levels and localized-basis populations with an analytic detuning guide. Not all four Pauli coefficients or a spatial double-well solver.",
   ),
   driven_two_level: implementation(
     "packages/models/index.ts",

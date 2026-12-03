@@ -18,6 +18,7 @@ import type {
   WorkspaceTab,
 } from "../../../packages/contracts";
 import { Spectrum, format } from "./Spectrum";
+import {Chapter51CoupledWellLens} from "./Chapter51CoupledWellLens";
 import {ScientificSelectionPanel} from "./ScientificSelectionPanel";
 import {SelectionReferenceCard} from "./SelectionReferenceCard";
 import {activeSelectionReference,type SelectionSources} from "./selection-reference";
@@ -652,7 +653,8 @@ export function App() {
     tab==="topology"&&activeModel==="topology"?topologyContext?.result.runId:
     tab==="orbital"&&activeModel==="hydrogenic"?orbitalContext?.result.runId:
     tab==="oscillator"&&activeModel==="oscillator"?oscillatorContext?.result.runId:null;
-  const sceneResult=tab==="dynamics"&&evolutionContext?.result.model.type===activeModel?evolutionContext.result:
+  const sceneResult=(tab==="spectrum"||tab==="hamiltonian")&&activeModel==="two_level"?result:
+    tab==="dynamics"&&evolutionContext?.result.model.type===activeModel?evolutionContext.result:
     tab==="topology"&&activeModel==="topology"?topologyContext?.result:
     tab==="many_body"&&activeModel==="ising_chain"?manyBodyContext?.result:
     tab==="orbital"&&activeModel==="hydrogenic"?orbitalContext?.result:null;
@@ -1088,6 +1090,10 @@ export function App() {
                       <small>max |E − Eexact|</small>
                     </section>
                   </div>
+                  {result && <Chapter51CoupledWellLens result={result}
+                    selectedLevel={currentSelection?.kind==="energy"?currentSelection.level:null}
+                    onSelectLevel={level=>chooseSelection({kind:"energy",model:"two_level",runId:result.runId,level})}
+                    onOpenScene={()=>viewSavedScene(result.runId)}/>}
                   {comparison && (
                     <section
                       className="spectrum-comparison"

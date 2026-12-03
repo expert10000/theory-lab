@@ -1079,6 +1079,39 @@ h1 {
   font-size: 9px;
   margin-top: 8px;
 }
+.ch51-lens { margin-top: 16px; overflow: hidden; background: radial-gradient(circle at 82% 10%, rgba(121,217,193,.1), transparent 34%), #111c28; }
+.ch51-lens-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 23px 26px 15px; border-bottom: 1px solid #2b3c48; }
+.ch51-lens-header h2 { margin: 3px 0 7px; font-size: 21px; color: #e8f1f1; }
+.ch51-lens-header p:not(.eyebrow) { margin: 0; color: #9fb0bc; line-height: 1.5; font-size: 12px; }
+.ch51-lens-header code { color: #a4e7d5; }
+.ch51-lens-header button { flex: 0 0 auto; border: 1px solid #70bda9; background: #193930; color: #d7fff1; border-radius: 6px; padding: 11px 15px; cursor: pointer; font-weight: 700; }
+.ch51-lens-header button:hover, .ch51-lens-header button:focus-visible { background: #245347; }
+.ch51-lens-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr); gap: 22px; padding: 22px 26px; }
+.ch51-plot-wrap { min-width: 0; border: 1px solid #334753; border-radius: 9px; background: #0c1722; padding: 16px 18px 12px; }
+.ch51-chart-title { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; color: #d7e8e8; font-size: 13px; }
+.ch51-chart-title span { color: #aab9c5; font-size: 11px; }
+.ch51-plot { display: block; width: 100%; max-height: 305px; margin: 2px auto 8px; overflow: visible; }
+.ch51-plot text { fill: #8da1af; font: 12px Consolas, monospace; }
+.ch51-axis { stroke: #536675; stroke-width: 1; }.ch51-zero { stroke: #465968; stroke-width: 1; stroke-dasharray: 4 5; }
+.ch51-curve { fill: none; stroke-width: 3; stroke-linecap: round; }.ch51-curve.lower { stroke: #79d9c1; }.ch51-curve.upper { stroke: #f2b36f; }
+.ch51-saved-line { stroke: #a8b8c2; stroke-width: 1; stroke-dasharray: 3 5; }.ch51-saved-dot { fill: #f7f5eb; }.ch51-preview-dot { fill: #0c1722; stroke: #f7f5eb; stroke-width: 3; }
+.ch51-slider { display: grid; grid-template-columns: 1fr auto; gap: 8px; color: #b6c8d1; font-size: 12px; }.ch51-slider strong { color: #f4e3b2; font-family: Consolas, monospace; }
+.ch51-slider input { grid-column: 1 / -1; width: 100%; accent-color: #79d9c1; cursor: pointer; }
+.ch51-note { color: #91a5b1; font-size: 11px; line-height: 1.5; margin: 10px 0 0; }
+.ch51-state { border-left: 1px solid #344653; padding-left: 22px; display: flex; flex-direction: column; }
+.ch51-level-toggle { display: flex; gap: 5px; background: #0b1720; padding: 4px; border-radius: 7px; margin-bottom: 20px; }
+.ch51-level-toggle button { flex: 1; border: 0; border-radius: 5px; padding: 8px; color: #9badb9; background: transparent; cursor: pointer; }
+.ch51-level-toggle button[aria-pressed="true"] { color: #ebf9f2; background: #315449; font-weight: 700; }
+.ch51-wells { display: flex; justify-content: space-around; gap: 18px; padding: 12px 0 14px; }
+.ch51-well { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #d6e5e9; font-size: 12px; }
+.ch51-well-track { height: 105px; width: 47px; display: flex; align-items: end; border: 1px solid #67818b; border-radius: 23px 23px 10px 10px; padding: 3px; background: #0b1821; }
+.ch51-well-track i { display: block; width: 100%; background: linear-gradient(0deg, #317b70, #8ee6cd); border-radius: 20px 20px 6px 6px; transition: height .16s ease; }
+.ch51-well strong { font-family: Consolas, monospace; color: #9ce8d2; }
+.ch51-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }.ch51-facts div { padding: 8px; background: #172635; border-radius: 5px; }
+.ch51-facts span { display: block; color: #8fa5b2; font-size: 10px; min-height: 26px; }.ch51-facts strong { color: #e4eeee; font: 13px Consolas, monospace; }
+.ch51-saved { margin: 13px 0 0; color: #c3d6d3; font-size: 11px; }
+.ch51-source { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #2b3c48; padding: 12px 26px; color: #859cac; font-size: 11px; }
+@media (max-width: 900px) { .ch51-lens-grid { grid-template-columns: 1fr; }.ch51-state { border-left: 0; border-top: 1px solid #344653; padding: 20px 0 0; }.ch51-lens-header { flex-direction: column; }.ch51-facts span { min-height: 0; } }
 .mint {
   color: #88dfc9;
 }

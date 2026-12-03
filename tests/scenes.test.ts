@@ -75,10 +75,14 @@ test("real saved SSH/QWZ results produce portable verified geometry, not inferre
     const coarse = await worker.request("quantum.run", coarseJob);
     assert.ok(isQuantumResult(coarse)); await store.record(coarseJob, coarse);
     assert.match((await store.scene(coarse.runId)).scene.annotations[0].text, /Chern unresolved/);
-    const spectrum = spectrumJob("qvis-unsupported", defaultsFor("two_level"), "native");
+    const spectrum = spectrumJob("qvis-coupled-well", defaultsFor("two_level"), "native");
     const result = await worker.request("quantum.run", spectrum);
     assert.ok(isQuantumResult(result)); await store.record(spectrum, result);
-    await assert.rejects(store.scene(result.runId), /no QVIS-002 scene adapter/);
+    const coupledWell = await store.scene(result.runId);
+    const wellArrays = await verifyScenePayload(coupledWell, digest);
+    assert.deepEqual([...wellArrays.get("saved-levels")!].filter((_, i) => i % 3 === 2),
+      result.operation === "diagonalize" ? result.spectrum.eigenvalues : []);
+    assert.equal(coupledWell.scene.provenance.runId, result.runId);
     await assert.rejects(store.scene("../outside"), /Invalid run ID/);
   } finally { await worker.stop(); await rm(root, { recursive: true, force: true }); }
 });

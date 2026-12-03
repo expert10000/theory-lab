@@ -12,6 +12,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID, createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { chooseMath3DTarget, launchMath3D, launchMath3DStudy } from "./math3d-launch";
+import { CHAPTER51_SOURCE_URL } from "../../../packages/models/chapter51-coupled-well";
 import { prepareHofstadterStudyHandoff, prepareQwzStudyHandoff, verifyQwzStudyHandoff } from "./math3d-study-handoff";
 import { resolveSourceRunLaunch, sourceRunLaunchArguments } from "./source-run-launch";
 import { WorkerSupervisor } from "./worker";
@@ -1045,6 +1046,10 @@ app.whenReady().then(() => {
     const entry = atlasEntry(id);
     if (!entry) throw new Error("Unknown Atlas entry");
     await shell.openExternal(atlasUrl(entry));
+  });
+  ipcMain.handle("quantum:open-chapter51-source", async (event) => {
+    trusted(event);
+    await shell.openExternal(CHAPTER51_SOURCE_URL);
   });
   ipcMain.handle("quantum:status", (event) => {
     trusted(event);
