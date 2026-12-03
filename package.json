@@ -28,6 +28,7 @@
     "test:bose-chain-photon-proxy-desktop": "npm run build && node scripts/smoke-bose-chain-quench.mjs",
     "test:bose-chain-image-desktop": "npm run build && node scripts/smoke-bose-chain-quench.mjs",
     "test:bose-chain-entanglement-desktop": "npm run build && node scripts/smoke-bose-chain-entanglement.mjs",
+    "test:bose-chain-backaction-desktop": "npm run build && node scripts/smoke-bose-chain-entanglement.mjs",
     "test:landau-desktop": "npm run build && node scripts/smoke-landau.mjs",
     "test:bdg-sector-desktop": "npm run build && node scripts/smoke-bdg-sector.mjs",
     "test:lattice-pairing-desktop": "npm run build && node scripts/smoke-lattice-pairing.mjs",

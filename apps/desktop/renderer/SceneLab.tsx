@@ -6,6 +6,9 @@ import type { BoseChainQuenchBridge, BoseChainQuenchSummary } from "../../../pac
 import type { BoseChainEntanglementBridge, BoseChainEntanglementResult,
   BoseChainEntanglementSummary } from "../../../packages/contracts/bose-chain-entanglement";
 import { BoseChainEntanglementVisual } from "./BoseChainEntanglementLab";
+import type { BoseChainBackactionBridge, BoseChainBackactionResult,
+  BoseChainBackactionSummary } from "../../../packages/contracts/bose-chain-backaction";
+import { BoseChainBackactionVisual } from "./BoseChainBackactionLab";
 import type { ScenePayload } from "../../../packages/quantum-scene";
 import type { SceneHandoffReceipt } from "../../../packages/quantum-scene/handoff";
 import { supportsScene } from "../../../packages/quantum-scene/from-result";
@@ -20,7 +23,7 @@ import {StreamViewer,type SceneStreamSource} from "../../../packages/quantum-3d/
 import {sceneFocusForLaunch,type SceneLaunch} from "./scene-bridge";
 import "../../../packages/quantum-3d/scene.css";
 
-export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainEntanglementBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
+export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns, setDimerRuns] = useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns, setChainRuns] = useState<BoseChainRunSummary[]>([]);
@@ -28,6 +31,9 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
   const [entanglementRuns, setEntanglementRuns] = useState<BoseChainEntanglementSummary[]>([]);
   const [entanglementResult, setEntanglementResult] = useState<BoseChainEntanglementResult|null>(null);
   const [entanglementCut, setEntanglementCut] = useState(1);
+  const [backactionRuns,setBackactionRuns]=useState<BoseChainBackactionSummary[]>([]);
+  const [backactionRunId,setBackactionRunId]=useState("");
+  const [backactionResult,setBackactionResult]=useState<BoseChainBackactionResult|null>(null);
   const [quenchRunId, setQuenchRunId] = useState(launch?.source==="bose_chain_quench"?launch.runId:"");
   const [quenchSampleIndex, setQuenchSampleIndex] = useState(launch?.source==="bose_chain_quench"?launch.stateIndex??0:0);
   const [chainRunId, setChainRunId] = useState(launch?.source==="bose_chain"?launch.runId:"");
@@ -62,6 +68,8 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
   const selectedQuench = quenchRuns.find(row => row.runId === quenchRunId);
   const selectedEntanglement = entanglementRuns.find(row => row.sourceRunId===quenchRunId &&
     row.sourceResultSha256===selectedQuench?.resultSha256);
+  const matchingBackactions=backactionRuns.filter(row=>row.sourceRunId===quenchRunId&&
+    row.sourceResultSha256===selectedQuench?.resultSha256&&row.sampleIndex===quenchSampleIndex);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [handoff,setHandoff]=useState<SceneHandoffReceipt|null>(null);
@@ -84,6 +92,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       const quenches = await bridge.listBoseChainQuenches();
       setQuenchRuns(quenches);
       setEntanglementRuns(await bridge.listBoseChainEntanglements());
+      setBackactionRuns(await bridge.listBoseChainBackactions());
       setQuenchRunId(current => quenches.some(row=>row.runId===current)?current:quenches[0]?.runId??"");
       setRunId((current) =>
         values.some((r) => r.runId === current)
@@ -185,6 +194,18 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       .catch(error => { if (active) setMessage(error instanceof Error?error.message:String(error)); });
     return () => { active = false; };
   }, [bridge, source, quenchRunId, quenchSampleIndex, selectedEntanglement?.runId]);
+  useEffect(()=>{
+    setBackactionRunId(current=>matchingBackactions.some(row=>row.runId===current)?
+      current:matchingBackactions[0]?.runId??"");
+  },[quenchRunId,quenchSampleIndex,backactionRuns,selectedQuench?.resultSha256]);
+  useEffect(()=>{
+    let active=true;setBackactionResult(null);
+    if(source!=="bose_chain_quench"||!backactionRunId)return;
+    void bridge.getBoseChainBackaction(backactionRunId)
+      .then(value=>{if(active)setBackactionResult(value);})
+      .catch(error=>{if(active)setMessage(error instanceof Error?error.message:String(error));});
+    return()=>{active=false;};
+  },[bridge,source,backactionRunId,quenchSampleIndex]);
   async function importScene() {
     setBusy(true);
     setMessage("");
@@ -382,6 +403,15 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
           <p>Analysis <code>{selectedEntanglement.runId}</code> · SHA-256 <code>{selectedEntanglement.resultSha256}</code></p>
           <BoseChainEntanglementVisual result={entanglementResult} sampleIndex={quenchSampleIndex}
             cutIndex={entanglementCut} onCut={setEntanglementCut}/>
+        </section>}
+        {source==="bose_chain_quench"&&matchingBackactions.length>0&&<section className="bhb-scene-panel" data-testid="scene-backaction-frame">
+          <p className="eyebrow">VERIFIED IDEAL BACKACTION · RECORDED FRAME {quenchSampleIndex+1}</p>
+          <label>Saved site projection <select aria-label="Scene saved backaction" value={backactionRunId}
+            onChange={event=>setBackactionRunId(event.target.value)}>
+            {matchingBackactions.map(row=><option value={row.runId} key={row.runId}>site {row.siteIndex+1} · {row.runId.slice(-8)}</option>)}
+          </select></label>
+          {backactionResult&&<><p>Branch SHA-256 <code>{matchingBackactions.find(row=>row.runId===backactionRunId)?.resultSha256}</code></p>
+            <BoseChainBackactionVisual key={backactionResult.runId} result={backactionResult}/></>}
         </section>}
         <div className="scene-run-controls">
           <label>Saved Bose–Hubbard chain

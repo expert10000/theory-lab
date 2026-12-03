@@ -40,6 +40,12 @@ spectrum at each spatial cut and recorded time. The lab and Scenes display the
 von Neumann entropy as particle-number plus configurational entropy. These are
 finite-chain mode entropies in nats, not a thermodynamic transition or an Rb87
 measurement.
+An ideal single-site backaction run can then branch one verified four-site
+quench frame into every number-resolved and parity-only outcome. Each saved
+branch retains its Born weight, normalized conditional Fock amplitudes, site
+occupations and three spatial-cut entropies. The parity-even branch preserves
+the coherent zero/two subspace; this is instantaneous projection without a
+detector response or continuous monitoring.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.

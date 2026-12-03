@@ -112,6 +112,7 @@ declare global {
       import("../../../packages/contracts/bose-chain-photon-proxy").BoseChainPhotonProxyBridge &
       import("../../../packages/contracts/bose-chain-image").BoseChainImageBridge &
       import("../../../packages/contracts/bose-chain-entanglement").BoseChainEntanglementBridge &
+      import("../../../packages/contracts/bose-chain-backaction").BoseChainBackactionBridge &
       import("../../../packages/contracts/companion").CompanionBridge &
       import("../../../packages/contracts/landau").LandauBridge &
       import("../../../packages/contracts/bdg-sector").BdGSectorBridge &
