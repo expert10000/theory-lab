@@ -12,7 +12,7 @@ const exactCurve = Array.from({ length: 101 }, (_, index) => {
 }).join(" ");
 
 /** An archived ideal two-state preparation example, separate from the monitored dimer job. */
-export function Rb87PreparationVisual() {
+export function Rb87PreparationVisual({onOpenLab}:{onOpenLab?:()=>void}) {
   const [chapter,setChapter] = useState<CompanionChapter | null>(null);
   const [checking,setChecking] = useState(true);
   const [index,setIndex] = useState(8);
@@ -50,11 +50,12 @@ export function Rb87PreparationVisual() {
           <path d={`M${chartX(selected.kappa_t)} 27 V174`} stroke="#dbead2" strokeDasharray="3 5" opacity=".7"/>
         </svg>
         <div className="companion-monitoring-legend"><span><i style={{background:"#78d8bc",borderColor:"#78d8bc"}}/> Exact formula</span><span><i style={{background:"transparent",borderColor:"#edbc79"}}/> Archived 3000-trajectory estimate</span></div>
-        <figcaption>The green curve is the analytic formula; hollow points are archived Monte Carlo estimates. The curve uses the stated ideal-model assumptions. Trajectories were not independently resampled.</figcaption>
+        <figcaption>The green curve is the analytic formula; hollow points are archived Monte Carlo estimates. The curve uses the stated ideal-model assumptions. Atlas creates separate fresh seeded paths.</figcaption>
       </figure>
       <label className="companion-preparation-slider" htmlFor="preparation-time">Recorded time κt = <strong>{selected.kappa_t.toFixed(2)}</strong><input id="preparation-time" data-testid="preparation-time" type="range" min="0" max="20" step="1" value={index} onChange={event=>setIndex(Number(event.target.value))}/></label>
       <div className="companion-monitoring-readout" data-testid="preparation-selected-values"><strong>At κt = {selected.kappa_t.toFixed(2)}</strong><span>Exact fidelity {selected.exact_target_fidelity.toFixed(6)}</span><span>Archived 3000-trajectory estimate {selected["3000_trajectory_fidelity"].toFixed(6)}</span></div>
       <div className="companion-preparation-boundary"><div><span className="companion-visual-tag">KNOWN TARGET / PREPARATION</span><p>Population is driven toward one chosen |G⟩. High F<sub>G</sub> says the output resembles that known target in this ideal model.</p></div><div><span className="companion-visual-tag">UNKNOWN INPUT / ERROR CORRECTION</span><p>A quantum memory must preserve unknown logical amplitudes α and β while identifying correctable errors. Driving every input toward one |G⟩ would erase that information.</p></div></div>
+      {onOpenLab&&<button type="button" data-testid="preparation-open-lab" onClick={onOpenLab}>Run bounded dimer preparation in Atlas ↗</button>}
       <p>Chapter VIII §§8–9, PDF pp. 7–9. <button type="button" data-testid="preparation-open-pdf" onClick={()=>void open()}>Open Chapter VIII PDF ↗</button> <small>PDF SHA-256 <code>{chapter.sha256}</code> · CSV SHA-256 <code>{csvHash}</code>. The exact table was independently reproduced; the sampled estimates are archived source data.</small></p>
     </div>}
     {message&&<p role="alert">{message}</p>}

@@ -54,6 +54,14 @@ master purity, mean conditional mode entropy, and pinned archive values. Source
 hashes, deterministic replay, conditional norm, master trace and positivity,
 and simultaneous sampling bounds gate every save and reopen. Jumps do not
 represent detected photons or a calibrated monitor.
+The companion’s Chapter VIII preparation example is also runnable on the fixed
+two-boson dimer: its ground state |G⟩ and first excited state |E⟩ form a declared
+two-state subspace. An ideal reset channel moves |E⟩ to |G⟩. The lab saves the
+exact 21-point master fidelity and 128–3000 seeded conditional reset paths,
+compares fresh averages with the pinned 3000-path archive, and rechecks source
+hashes and scientific replay on reopen. It prepares one known target; feedback,
+physical optical pumping, and preservation of an unknown encoded qubit are not
+modeled.
 See the [Rb87 roadmap](docs/RB87_COMPANION_ROADMAP.md).
 
 An Electron 44 + React/TypeScript desktop laboratory with a supervised Python worker. QLAB-000–017 form the tested v0.1 source release: two-level dynamics, cavity QED, Lindblad open systems, parameter sweeps, source-linked Volume VIII presets, QuTiP/native comparison, and durable workspaces/runs. QLAB-018–021 add optional Dynamiqs GPU evolution and sweeps plus a finite Ising-chain laboratory with optional QuSpin.

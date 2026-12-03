@@ -114,6 +114,7 @@ declare global {
       import("../../../packages/contracts/bose-chain-entanglement").BoseChainEntanglementBridge &
       import("../../../packages/contracts/bose-chain-backaction").BoseChainBackactionBridge &
       import("../../../packages/contracts/rb87-monitored-dimer").MonitoredDimerBridge &
+      import("../../../packages/contracts/rb87-preparation").PreparationBridge &
       import("../../../packages/contracts/companion").CompanionBridge &
       import("../../../packages/contracts/landau").LandauBridge &
       import("../../../packages/contracts/bdg-sector").BdGSectorBridge &

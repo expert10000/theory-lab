@@ -12,6 +12,7 @@ import type { BoseChainImageBridge } from "../../../packages/contracts/bose-chai
 import type { BoseChainEntanglementBridge } from "../../../packages/contracts/bose-chain-entanglement";
 import type { BoseChainBackactionBridge } from "../../../packages/contracts/bose-chain-backaction";
 import type { MonitoredDimerBridge } from "../../../packages/contracts/rb87-monitored-dimer";
+import type { PreparationBridge } from "../../../packages/contracts/rb87-preparation";
 import type { CompanionBridge } from "../../../packages/contracts/companion";
 import type { LandauBridge } from "../../../packages/contracts/landau";
 import type { BdGSectorBridge } from "../../../packages/contracts/bdg-sector";
@@ -19,7 +20,7 @@ import type { LatticePairingBridge } from "../../../packages/contracts/lattice-p
 import type { Ute2TopologyBridge } from "../../../packages/contracts/ute2-topology";
 import type { Ute2EdgeBridge } from "../../../packages/contracts/ute2-edge";
 import type { Ute2SceneBridge } from "../../../packages/quantum-scene/ute2";
-const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
+const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & PreparationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
   exportUte2Scene: (kind,runId) => ipcRenderer.invoke("quantum:export-ute2-scene",kind,runId),
   runUte2Edge: request => ipcRenderer.invoke("quantum:ute2-edge-run", request),
   listUte2EdgeRuns: () => ipcRenderer.invoke("quantum:list-ute2-edge-runs"),
@@ -55,6 +56,9 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQue
   runMonitoredDimer: request => ipcRenderer.invoke("quantum:rb87-monitored-dimer-run", request),
   listMonitoredDimers: () => ipcRenderer.invoke("quantum:list-rb87-monitored-dimers"),
   getMonitoredDimer: runId => ipcRenderer.invoke("quantum:get-rb87-monitored-dimer", runId),
+  runPreparation: request => ipcRenderer.invoke("quantum:rb87-preparation-run", request),
+  listPreparations: () => ipcRenderer.invoke("quantum:list-rb87-preparations"),
+  getPreparation: runId => ipcRenderer.invoke("quantum:get-rb87-preparation", runId),
   runBoseChainMeasurement: request => ipcRenderer.invoke("quantum:bose-chain-measurement-run", request),
   listBoseChainMeasurements: () => ipcRenderer.invoke("quantum:list-bose-chain-measurements"),
   getBoseChainMeasurement: runId => ipcRenderer.invoke("quantum:get-bose-chain-measurement", runId),
