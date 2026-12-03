@@ -27,8 +27,8 @@ function PointPlot({ title, rows, selectedTime, fields, maximum }: {
   </div>;
 }
 
-/** Discrete, source-gated Chapter VIII data. This component runs no monitored solver. */
-export function Rb87MonitoringVisual() {
+/** Discrete, source-gated archive alongside the separately runnable finite model. */
+export function Rb87MonitoringVisual({onOpenLab}:{onOpenLab?:()=>void}={}) {
   const [chapter,setChapter] = useState<CompanionChapter | null>(null);
   const [checking,setChecking] = useState(true);
   const [rate,setRate] = useState<number>(0.5);
@@ -64,8 +64,9 @@ export function Rb87MonitoringVisual() {
         <PointPlot title="Conditioned pure trajectories · mean spatial-mode entropy" rows={rows} selectedTime={time} maximum={1.1} fields={[{key:"mean_trajectory_entropy",label:"1200 trajectories · nats",color:"#d7a8dc",sampled:true}]}/>
       </div>
       {selected&&<div className="companion-monitoring-readout" data-testid="monitoring-selected-values"><strong>At γ/J = {rate}, Jt/ℏ = {time}</strong><span>P₁₁ exact {format(selected.p11_exact)} · trajectory estimate {format(selected.p11_mc)}</span><span>Unconditional purity {format(selected.master_purity)}</span><span>Mean conditioned entropy {format(selected.mean_trajectory_entropy)} nats</span></div>}
-      <p>Only the five archived times are shown. Purity describes the unconditional density matrix; mean entropy averages conditioned pure trajectories. They are different quantities, not estimates of each other. This finite example does not establish a measurement-induced phase transition. The Atlas dimer calculates static eigenstates and does not run this monitored evolution.</p>
-      <p><button type="button" data-testid="monitoring-open-pdf" onClick={()=>void open()}>Open Chapter VIII PDF ↗</button> <small>§§4–6 · PDF pp. 4–7 · PDF SHA-256 <code>{chapter.sha256}</code> · CSV SHA-256 <code>{csvHash}</code>. Exact master values independently reproduced; sampled paths were not rerun.</small></p>
+      <p>Only the five archived times are shown. Purity describes the unconditional density matrix; mean entropy averages conditioned pure trajectories. They are different quantities, not estimates of each other. This finite example does not establish a measurement-induced phase transition. A separate bounded Atlas lab now runs the same declared model with fresh seeded paths.</p>
+      {onOpenLab&&<button type="button" data-testid="monitoring-open-lab" onClick={onOpenLab}>Run the bounded monitored dimer in Atlas ↗</button>}
+      <p><button type="button" data-testid="monitoring-open-pdf" onClick={()=>void open()}>Open Chapter VIII PDF ↗</button> <small>§§4–6 · PDF pp. 4–7 · PDF SHA-256 <code>{chapter.sha256}</code> · CSV SHA-256 <code>{csvHash}</code>. Archived exact master values independently reproduced; the original sampled draws were not reconstructed. Atlas creates fresh seeded paths.</small></p>
     </div>}
     {message&&<p role="alert">{message}</p>}
   </section>;

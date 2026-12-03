@@ -5,6 +5,7 @@ import { BoseHubbardCompanion } from "./BoseHubbardCompanion";
 import { DimerSchematic } from "./DimerSchematic";
 import { BoseChainLab } from "./BoseChainLab";
 import { BoseChainQuenchLab } from "./BoseChainQuenchLab";
+import { MonitoredDimerLab } from "./MonitoredDimerLab";
 
 /** Bounded experimental pane; the Atlas entry remains reference-only. */
 export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onViewQuenchScene, onOpenCompanion, onOpenTheory, preferredRun }: { ready: boolean; onViewScene?: (runId: string, stateIndex: number) => void; onViewChainScene?: (runId: string, stateIndex: number) => void; onViewQuenchScene?: (runId: string, sampleIndex: number) => void; onOpenCompanion?:()=>void; onOpenTheory?:(runId?:string)=>void; preferredRun?: {runId?: string; nonce: number} | null }) {
@@ -89,5 +90,6 @@ export function BoseHubbardLab({ ready, onViewScene, onViewChainScene, onViewQue
     <BoseHubbardCompanion />
     <BoseChainLab ready={ready} onViewScene={onViewChainScene} onSaved={()=>setChainRevision(value=>value+1)}/>
     <BoseChainQuenchLab ready={ready} onViewScene={onViewQuenchScene} chainRevision={chainRevision}/>
+    <MonitoredDimerLab />
   </section>;
 }

@@ -30,7 +30,7 @@ export function Rb87CompanionPage({ onOpenDimer, onOpenRuns, onOpenTheory, onOpe
     <Rb87LatticePath onInspectRun={() => document.getElementById("companion-saved-energy")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
     <Rb87MeasurementPath onInspectRun={() => document.getElementById("companion-saved-energy")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
     <Rb87ChapterSevenPath />
-    <Rb87MonitoringVisual />
+    <Rb87MonitoringVisual onOpenLab={onOpenDimer}/>
     <Rb87PreparationVisual />
     <section className="panel companion-model" aria-labelledby="companion-model-heading">
       <p className="eyebrow">IMPLEMENTED MODEL / TWO SITES</p>

@@ -39,6 +39,7 @@ import { BoseChainPhotonProxyRunStore } from "./bose-chain-photon-proxy-runs";
 import { BoseChainImageRunStore } from "./bose-chain-image-runs";
 import { BoseChainEntanglementRunStore } from "./bose-chain-entanglement-runs";
 import { BoseChainBackactionRunStore } from "./bose-chain-backaction-runs";
+import { MonitoredDimerRunStore } from "./rb87-monitored-dimer-runs";
 import { LandauRunStore } from "./landau-runs";
 import { BdGSectorRunStore } from "./bdg-sector-runs";
 import { LatticePairingRunStore } from "./lattice-pairing-runs";
@@ -68,6 +69,8 @@ import { isBoseChainEntanglementRequest } from "../../../packages/contracts/bose
 import { boseChainEntanglement } from "../../../packages/models/bose-chain-entanglement";
 import { isBoseChainBackactionRequest } from "../../../packages/contracts/bose-chain-backaction";
 import { boseChainBackaction } from "../../../packages/models/bose-chain-backaction";
+import { isMonitoredDimerRequest } from "../../../packages/contracts/rb87-monitored-dimer";
+import { monitoredDimer } from "../../../packages/models/rb87-monitored-dimer";
 import { consistentBoseChainOpenResult } from "../../../packages/models/bose-chain-open";
 import { assertLandauJob, isLandauResult } from "../../../packages/contracts/landau";
 import { consistentLandauResult } from "../../../packages/models/landau";
@@ -159,6 +162,9 @@ app.whenReady().then(() => {
   const boseChainImageRuns = new BoseChainImageRunStore(join(app.getPath("userData"), "bose-chain-images"), boseChainTrajectoryRuns);
   const boseChainEntanglementRuns = new BoseChainEntanglementRunStore(join(app.getPath("userData"), "bose-chain-entanglements"), boseChainQuenches);
   const boseChainBackactionRuns = new BoseChainBackactionRunStore(join(app.getPath("userData"), "bose-chain-backactions"), boseChainQuenches, boseChainEntanglementRuns);
+  const monitoredDimerSourceRoot=app.isPackaged ? join(process.resourcesPath,"rb87-companion","Chapter_VIII") :
+    join(__dirname,"..","docs","source-material","rb87-companion","Chapter_VIII");
+  const monitoredDimers=new MonitoredDimerRunStore(join(app.getPath("userData"),"rb87-monitored-dimers"),monitoredDimerSourceRoot);
   const landauRuns = new LandauRunStore(join(app.getPath("userData"), "landau-runs"));
   const bdgSectorRuns = new BdGSectorRunStore(join(app.getPath("userData"), "bdg-sector-runs"));
   const latticePairingRuns = new LatticePairingRunStore(join(app.getPath("userData"), "lattice-pairing-runs"));
@@ -408,6 +414,27 @@ app.whenReady().then(() => {
     trusted(event);
     if(typeof runId!=="string")throw new Error("Invalid backaction run ID");
     return boseChainBackactionRuns.get(runId);
+  });
+  ipcMain.handle("quantum:rb87-monitored-dimer-run",async(event,request:unknown)=>{
+    trusted(event);
+    if(!isMonitoredDimerRequest(request))throw new Error("Invalid bounded monitored dimer request");
+    if(running)throw new Error("A calculation is already running");
+    running=true;
+    try{
+      const pinned=await monitoredDimers.source();
+      const result=monitoredDimer(request,pinned.source,pinned.archive,
+        `rbm-${randomUUID()}`,new Date().toISOString());
+      await monitoredDimers.record(request,result);
+      return result;
+    }finally{running=false;}
+  });
+  ipcMain.handle("quantum:list-rb87-monitored-dimers",event=>{
+    trusted(event);return monitoredDimers.list();
+  });
+  ipcMain.handle("quantum:get-rb87-monitored-dimer",(event,runId:unknown)=>{
+    trusted(event);
+    if(typeof runId!=="string")throw new Error("Invalid monitored dimer run ID");
+    return monitoredDimers.get(runId);
   });
   ipcMain.handle("quantum:bose-chain-measurement-run", async (event, request: unknown) => {
     trusted(event);
