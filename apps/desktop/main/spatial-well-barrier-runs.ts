@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { assertSpatialWellBarrierJob, type SpatialWellBarrierJob, type SpatialWellBarrierResult,
   type SpatialWellBarrierSummary } from "../../../packages/contracts/spatial-well-barriers";
 import { computeSpatialWellBarriers, consistentSpatialWellBarriers } from "../../../packages/models/spatial-well-barriers";
+import { spatialWellBarrierPlaybackScene } from "../../../packages/quantum-scene/spatial-well-playback";
 
 const idPattern = /^[A-Za-z0-9_-]{1,100}$/;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -11,6 +12,11 @@ const maxFileBytes = 2 * 1024 * 1024;
 
 export class SpatialWellBarrierRunStore {
   constructor(private readonly root: string) {}
+  async playback(runId: string, barrierIndex: number) {
+    const { result, resultSha256 } = await this.get(runId);
+    return spatialWellBarrierPlaybackScene(result, resultSha256, barrierIndex,
+      async bytes => createHash("sha256").update(bytes).digest("hex"));
+  }
 
   async run(job: SpatialWellBarrierJob): Promise<SpatialWellBarrierResult> {
     assertSpatialWellBarrierJob(job);

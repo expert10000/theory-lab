@@ -12,6 +12,10 @@ The strict Draft-7 schemas are in `packages/quantum-scene/quantum-scene.v1.json`
 and `quantum-scene.v2.json`. V1 remains unchanged: reciprocal bases need two
 or three vectors. V2 allows one vector and a two-point zone boundary for SSH
 band scenes; it does not relax lattice metadata. Unknown versions fail closed.
+V2 also permits an optional bounded `time.frameObjects` array. Its entries
+align one-for-one with frame IDs and name the scene objects visible at that
+recorded sample; unassigned objects remain visible across the timeline.
+The contract rejects missing, hidden, duplicated, or misaligned assignments.
 TypeScript and Python representations validate the same schema plus reference,
 shape, identity, camera and memory constraints. The TypeScript reader interprets
 this fixed schema's vocabulary without eval, AJV code generation or Node APIs,

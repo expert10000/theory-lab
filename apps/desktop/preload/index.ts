@@ -36,6 +36,8 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubl
   getSpatialDoubleWellScene: (runId, sampleIndex) => ipcRenderer.invoke("quantum:spatial-double-well-scene", runId, sampleIndex),
   exportSpatialDoubleWellScene: (runId, sampleIndex, expectedResultHash) => ipcRenderer.invoke("quantum:export-spatial-double-well-scene", runId, sampleIndex, expectedResultHash),
   openSpatialDoubleWellInMath3D: (runId, sampleIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-double-well-in-math3d", runId, sampleIndex, expectedResultHash),
+  openSpatialWellBarrierPlaybackInMath3D: (runId, barrierIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-well-barrier-playback-in-math3d", runId, barrierIndex, expectedResultHash),
+  openSpatialWellDynamicsPlaybackInMath3D: (runId, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-well-dynamics-playback-in-math3d", runId, expectedResultHash),
   exportUte2Scene: (kind,runId) => ipcRenderer.invoke("quantum:export-ute2-scene",kind,runId),
   runUte2Edge: request => ipcRenderer.invoke("quantum:ute2-edge-run", request),
   listUte2EdgeRuns: () => ipcRenderer.invoke("quantum:list-ute2-edge-runs"),

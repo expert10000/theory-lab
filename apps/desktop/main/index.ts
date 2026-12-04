@@ -803,6 +803,43 @@ app.whenReady().then(() => {
     await launchMath3D(target, directory);
     return directory;
   });
+  const openSpatialPlayback = async (event: IpcMainInvokeEvent, runId: unknown,
+    expectedHash: unknown, barrierIndex?: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string" || typeof expectedHash !== "string" ||
+        !/^[a-f0-9]{64}$/.test(expectedHash) ||
+        (barrierIndex !== undefined && (!Number.isInteger(barrierIndex) ||
+          (barrierIndex as number) < 0 || (barrierIndex as number) > 3)))
+      throw new Error("Invalid spatial playback selection or expected source hash");
+    const make = () => barrierIndex === undefined ? spatialWellDynamicsRuns.playback(runId) :
+      spatialWellBarrierRuns.playback(runId, barrierIndex as number);
+    const preview = await make();
+    if (preview.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Spatial playback source changed after preview");
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+    const target = await chooseMath3DTarget(win);
+    if (!target) return null;
+    const payload = await make();
+    if (payload.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Spatial playback source changed before handoff");
+    const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+    await mkdir(parent, { recursive: true });
+    const directory = await writeSceneBundle(payload, parent);
+    const reopened = await readSceneBundle(directory);
+    if (reopened.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Spatial playback handoff source changed");
+    const final = await make();
+    if (final.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Spatial playback source changed after handoff");
+    await launchMath3D(target, directory);
+    return directory;
+  };
+  ipcMain.handle("quantum:open-spatial-well-barrier-playback-in-math3d",
+    (event, runId: unknown, barrierIndex: unknown, expectedHash: unknown) =>
+      openSpatialPlayback(event, runId, expectedHash, barrierIndex));
+  ipcMain.handle("quantum:open-spatial-well-dynamics-playback-in-math3d",
+    (event, runId: unknown, expectedHash: unknown) => openSpatialPlayback(event, runId, expectedHash));
   const checkedChainQuenchScene = async (runId: unknown, sampleIndex: unknown, expectedHash?: unknown) => {
     if (typeof runId !== "string" || !Number.isInteger(sampleIndex) ||
         (sampleIndex as number) < 0 || (sampleIndex as number) > 60)

@@ -38,6 +38,7 @@ export interface SpatialWellBarrierBridge {
   runSpatialWellBarriers(job: SpatialWellBarrierJob): Promise<SpatialWellBarrierResult>;
   listSpatialWellBarrierRuns(): Promise<SpatialWellBarrierSummary[]>;
   getSpatialWellBarrierRun(runId: string): Promise<SpatialWellBarrierResult>;
+  openSpatialWellBarrierPlaybackInMath3D(runId: string, barrierIndex: number, expectedResultHash: string): Promise<string | null>;
 }
 export function assertSpatialWellBarrierJob(value: unknown): asserts value is SpatialWellBarrierJob {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid barrier job");

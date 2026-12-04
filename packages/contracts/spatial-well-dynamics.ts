@@ -38,6 +38,7 @@ export interface SpatialWellDynamicsBridge {
   runSpatialWellDynamics(request: SpatialWellDynamicsRequest): Promise<SpatialWellDynamicsResult>;
   listSpatialWellDynamicsRuns(): Promise<SpatialWellDynamicsSummary[]>;
   getSpatialWellDynamicsRun(runId: string): Promise<SpatialWellDynamicsResult>;
+  openSpatialWellDynamicsPlaybackInMath3D(runId: string, expectedResultHash: string): Promise<string | null>;
 }
 export function assertSpatialWellDynamicsRequest(value: unknown): asserts value is SpatialWellDynamicsRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid spatial dynamics request");

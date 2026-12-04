@@ -49,6 +49,9 @@
         "tracks": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"type": "object", "additionalProperties": false,
           "required": ["id", "positions"], "properties": {"id": {"$ref": "#/definitions/id"},
           "object": {"$ref": "#/definitions/id"}, "positions": {"$ref": "#/definitions/id"}}}},
+        "frameObjects": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"type": "object", "additionalProperties": false,
+          "required": ["frameId", "objects"], "properties": {"frameId": {"$ref": "#/definitions/id"},
+          "objects": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/definitions/id"}}}}},
         "playback": {"type": "object", "additionalProperties": false, "required": ["startFrame", "endFrame", "loop"],
           "properties": {"startFrame": {"type": "integer", "minimum": 0}, "endFrame": {"type": "integer", "minimum": 1}, "loop": {"type": "boolean"}}}
       }

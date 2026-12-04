@@ -46,6 +46,16 @@ export function SpatialWellBarrierLab({ bridge, onSaved }: { bridge: SpatialWell
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
+  async function openPlayback() {
+    const summary = runs.find(row => row.runId === result?.runId);
+    if (!summary) return;
+    setBusy(true); setMessage("");
+    try { const directory = await bridge.openSpatialWellBarrierPlaybackInMath3D(summary.runId,
+      barrierIndex, summary.resultSha256);
+      setMessage(directory ? `Opened ${result!.barriers[barrierIndex].samples.length} verified detuning frames in Math3D.` : "Math3D launch canceled."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(false); }
+  }
   const barrier = result?.barriers[barrierIndex], sample = barrier?.samples[frameIndex];
   const densityMax = sample ? Math.max(...sample.states.flatMap(state => state.density)) : 1;
   const x = (index: number) => 34 + index * 550 / 240;
@@ -67,6 +77,9 @@ export function SpatialWellBarrierLab({ bridge, onSaved }: { bridge: SpatialWell
         {runs.map(row => <option key={row.runId} value={row.runId}>±{row.maxDetuning} · {row.samples} samples · {row.runId.slice(-8)}</option>)}</select></label></div>
     {message && <p className="sb-message" role="status">{message}</p>}
     {result && barrier && sample ? <>
+      <div className="sb-frame"><button type="button" data-testid="spatial-barrier-playback" disabled={busy}
+        onClick={() => void openPlayback()}>Open all {barrier.samples.length} detuning frames in Math3D ↗</button>
+        <span>One source-bound scene · scrub to switch V(x), |ψ₀|² and |ψ₁|²</span></div>
       <div className="sb-barriers">{result.barriers.map((row, i) =>
         <button key={row.stiffness} type="button" aria-pressed={i === barrierIndex} onClick={() => setBarrierIndex(i)}>
           <span>BARRIER a = {fmt(row.stiffness, 2)}</span><strong>Δ₀ = {fmt(row.tunnelGap, 4)}</strong>

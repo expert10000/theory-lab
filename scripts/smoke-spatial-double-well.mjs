@@ -55,6 +55,24 @@ try {
   assert.equal(barrierSaved.barriers.length, 4);
   assert.ok(barrierSaved.barriers[3].samples[4].convergence.gridEnergyDifference < .001);
   await barriers.screenshot({ path: "artifacts/spatial-well-barriers.png" });
+  await rm(capture, { force: true });
+  await barriers.getByTestId("spatial-barrier-playback").click();
+  await barriers.getByRole("status").filter({ hasText: "verified detuning frames in Math3D" }).waitFor({ timeout: 15000 });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const barrierLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const barrierDirectory = barrierLaunch.argv[barrierLaunch.argv.indexOf("--quantum-scene") + 1];
+  const barrierScene = JSON.parse(await readFile(join(barrierDirectory, "scene.json"), "utf8"));
+  assert.equal(barrierScene.time.frameObjects.length, 5);
+  assert.equal(barrierScene.time.frameObjects[0].objects.length, 3);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(barrierDirectory);
+    assert.equal(imported.mappedObjectIds.length, 15);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   const dynamics = page.getByTestId("spatial-well-dynamics-lab");
   await dynamics.getByRole("combobox", { name: "Dynamics final detuning" }).selectOption("4");
   await dynamics.getByTestId("spatial-dynamics-run").click();
@@ -67,6 +85,24 @@ try {
   assert.equal(motion.frames.length, 49);
   assert.ok(motion.diagnostics.maxModelLeftDifference > .1);
   await dynamics.screenshot({ path: "artifacts/spatial-well-dynamics.png" });
+  await rm(capture, { force: true });
+  await dynamics.getByTestId("spatial-dynamics-playback").click();
+  await dynamics.getByRole("status").filter({ hasText: "verified density frames in Math3D" }).waitFor({ timeout: 15000 });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const motionLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const motionDirectory = motionLaunch.argv[motionLaunch.argv.indexOf("--quantum-scene") + 1];
+  const motionScene = JSON.parse(await readFile(join(motionDirectory, "scene.json"), "utf8"));
+  assert.equal(motionScene.time.frameObjects.length, 49);
+  assert.equal(motionScene.time.frameObjects[24].objects[0], "density-24");
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(motionDirectory);
+    assert.equal(imported.mappedObjectIds.length, 50);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

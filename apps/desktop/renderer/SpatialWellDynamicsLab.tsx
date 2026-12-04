@@ -68,6 +68,16 @@ export function SpatialWellDynamicsLab({ bridge, sourceEpoch = 0 }: { bridge: Sp
     catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
+  async function openPlayback() {
+    const summary = runs.find(row => row.runId === result?.runId);
+    if (!summary) return;
+    setBusy(true); setMessage("");
+    try { const directory = await bridge.openSpatialWellDynamicsPlaybackInMath3D(summary.runId,
+      summary.resultSha256);
+      setMessage(directory ? `Opened ${result!.frames.length} verified density frames in Math3D.` : "Math3D launch canceled."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(false); }
+  }
   const sourcePanel = sourceRun?.barriers[barrierIndex];
   const selected = result?.frames[frameIndex];
   const chartX = (i: number) => 38 + i * 535 / 48, chartY = (value: number) => 147 - value * 119;
@@ -94,7 +104,9 @@ export function SpatialWellDynamicsLab({ bridge, sourceEpoch = 0 }: { bridge: Sp
         onChange={event => void open(event.target.value)}><option value="">{runs.length ? "Choose a run" : "No saved dynamics"}</option>
         {runs.map(row => <option key={row.runId} value={row.runId}>a={fmt(row.stiffness, 2)} · δ={fmt(row.finalDetuning, 2)} · {row.runId.slice(-8)}</option>)}</select></label></div>
     {message && <p className="swd-message" role="status">{message}</p>}
-    {result && selected ? <><div className="swd-visuals"><div className="swd-chart"><div className="swd-title"><strong>Probability in the left half</strong><span>full grid vs 2×2 projection</span></div>
+    {result && selected ? <><div className="swd-frame"><button type="button" data-testid="spatial-dynamics-playback"
+      disabled={busy} onClick={() => void openPlayback()}>Open all 49 density frames in Math3D ↗</button>
+      <span>One verified scene · time scrubber switches the saved spatial density</span></div><div className="swd-visuals"><div className="swd-chart"><div className="swd-title"><strong>Probability in the left half</strong><span>full grid vs 2×2 projection</span></div>
       <div className="swd-legend"><span><i className="exact"/>Full grid</span><span><i className="model"/>Two state</span></div>
       <svg viewBox="0 0 620 180" role="img" aria-label="Saved spatial and two-state left probabilities over time">
         <line x1="38" x2="573" y1="147" y2="147" stroke="#58707a"/><line x1="38" x2="573" y1="28" y2="28" stroke="#344e59"/>

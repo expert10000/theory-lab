@@ -5,6 +5,7 @@ import { assertSpatialWellDynamicsRequest, type SpatialWellDynamicsRequest,
   type SpatialWellDynamicsResult, type SpatialWellDynamicsSummary } from "../../../packages/contracts/spatial-well-dynamics";
 import { computeSpatialWellDynamics, consistentSpatialWellDynamics } from "../../../packages/models/spatial-well-dynamics";
 import { SpatialWellBarrierRunStore } from "./spatial-well-barrier-runs";
+import { spatialWellDynamicsPlaybackScene } from "../../../packages/quantum-scene/spatial-well-playback";
 
 const idPattern = /^[A-Za-z0-9_-]{1,100}$/;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -12,6 +13,11 @@ const maxFileBytes = 2 * 1024 * 1024;
 
 export class SpatialWellDynamicsRunStore {
   constructor(private readonly root: string, private readonly barriers: SpatialWellBarrierRunStore) {}
+  async playback(runId: string) {
+    const { result, resultSha256 } = await this.get(runId);
+    return spatialWellDynamicsPlaybackScene(result, resultSha256,
+      async bytes => createHash("sha256").update(bytes).digest("hex"));
+  }
   async run(request: SpatialWellDynamicsRequest): Promise<SpatialWellDynamicsResult> {
     assertSpatialWellDynamicsRequest(request);
     const source = await this.barriers.get(request.sourceRunId);

@@ -85,6 +85,26 @@ when the internal timestep is halved. Reopen recomputes both resolutions and
 refuses changed result or source bytes. Independent SciPy spectral evolution
 checks representative resonance and detuned density frames.
 
+## Verified Math3D playback
+
+The saved barrier study opens one scene per selected barrier with 5 or 9
+detuning frames. Each frame carries the recorded potential and two density
+curves. The dynamics run opens one scene with all 49 density frames and a
+persistent post-quench potential. Math3D's sample scrubber switches the
+visible polylines without interpolating the data. Two timeline tracks retain
+the spatial gap and ground-state left probability for the barrier study, or
+the full-grid and projected left probabilities for dynamics.
+
+The optional `quantum-scene/v2` `time.frameObjects` map binds each visible
+curve to one frame identity. The scene bundle is verified before launch and
+again on import. The source run and, for dynamics, its barrier ancestor are
+rechecked on every scene construction. The scene stores scaled display
+positions separately from unscaled saved potential and density values.
+Each playback uses one density-height scale for all its frames so the visual
+height changes are comparable while scrubbing.
+Choose the updated Math3D checkout as the handoff target if an older installed
+Math3D does not yet support `frameObjects`.
+
 Checks:
 
 ```text
