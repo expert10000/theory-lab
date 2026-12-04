@@ -12,8 +12,8 @@ function grid(halfWidth: number, points: number) {
 }
 
 /** Smooth confining double well. At x=±1.5 the linear term changes the bare well energy by ±δ/2. */
-export function spatialWellPotential(x: number, detuning: number) {
-  return STIFFNESS * (x * x - CENTER * CENTER) ** 2 - detuning * x / (2 * CENTER);
+export function spatialWellPotential(x: number, detuning: number, stiffness = STIFFNESS) {
+  return stiffness * (x * x - CENTER * CENTER) ** 2 - detuning * x / (2 * CENTER);
 }
 
 function sturmCount(diagonal: number[], hopping: number, energy: number) {
@@ -76,8 +76,8 @@ function eigenvectors(diagonal: number[], hopping: number, energies: number[], d
   return vectors;
 }
 
-function eigensystem(x: number[], dx: number, detuning: number) {
-  const potential = x.map(value => spatialWellPotential(value, detuning));
+function eigensystem(x: number[], dx: number, detuning: number, stiffness = STIFFNESS) {
+  const potential = x.map(value => spatialWellPotential(value, detuning, stiffness));
   const hopping = 1 / (2 * dx * dx);
   const diagonal = potential.slice(1, -1).map(value => 2 * hopping + value);
   const energies = eigenvalues(diagonal, hopping, 3);
@@ -102,11 +102,17 @@ function spatialState(x: number[], dx: number, potential: number[], hopping: num
     subspaceWeight: projectedLeft + projectedRight };
 }
 
-export function computeSpatialDoubleWell(job: SpatialDoubleWellJob): Pick<SpatialDoubleWellResult,"grid"|"units"|"reference"|"samples"|"source"> {
+export function spatialWellLowEnergies(detuning: number, stiffness: number, halfWidth = HALF_WIDTH, points = POINTS) {
+  const { x, dx } = grid(halfWidth, points);
+  const hopping = 1 / (2 * dx * dx);
+  return eigenvalues(x.slice(1, -1).map(value => 2 * hopping + spatialWellPotential(value, detuning, stiffness)), hopping, 3);
+}
+
+export function computeSpatialDoubleWell(job: SpatialDoubleWellJob, stiffness = STIFFNESS): Pick<SpatialDoubleWellResult,"grid"|"units"|"reference"|"samples"|"source"> {
   assertSpatialDoubleWellJob(job);
   const { maxDetuning, samples } = job.model.parameters;
   const { x, dx } = grid(HALF_WIDTH, POINTS);
-  const zero = eigensystem(x, dx, 0);
+  const zero = eigensystem(x, dx, 0, stiffness);
   let leftBasis = zero.vectors[0].map((v, i) => (v + zero.vectors[1][i]) / Math.SQRT2);
   let rightBasis = zero.vectors[0].map((v, i) => (v - zero.vectors[1][i]) / Math.SQRT2);
   const halfLeft = (basis: number[]) => dot(basis.map((v, i) => x[i] < 0 ? v : 0), basis, dx);
@@ -119,7 +125,7 @@ export function computeSpatialDoubleWell(job: SpatialDoubleWellJob): Pick<Spatia
   const rows: SpatialWellSample[] = [];
   for (let index = 0; index < samples; index++) {
     const detuning = maxDetuning * (2 * index / (samples - 1) - 1);
-    const solved = index === (samples - 1) / 2 ? zero : eigensystem(x, dx, detuning);
+    const solved = index === (samples - 1) / 2 ? zero : eigensystem(x, dx, detuning, stiffness);
     const states = [0, 1].map(level => spatialState(x, dx, solved.potential, solved.hopping,
       solved.energies[level], solved.vectors[level], leftBasis, rightBasis)) as [SpatialWellState, SpatialWellState];
     const leftEnergy = mean - detuning * xLL / (2 * CENTER);
@@ -142,9 +148,8 @@ export function computeSpatialDoubleWell(job: SpatialDoubleWellJob): Pick<Spatia
       leftProbabilityError, leakage, withinGuideTolerance:
         gapRelativeError <= .05 && leftProbabilityError <= .05 && leakage <= .05 });
   }
-  const refined = grid(HALF_WIDTH, 481), enlarged = grid(6, 289);
-  const refinedZero = eigensystem(refined.x, refined.dx, 0).energies.slice(0, 2) as [number, number];
-  const enlargedZero = eigensystem(enlarged.x, enlarged.dx, 0).energies.slice(0, 2) as [number, number];
+  const refinedZero = spatialWellLowEnergies(0, stiffness, HALF_WIDTH, 481).slice(0, 2) as [number, number];
+  const enlargedZero = spatialWellLowEnergies(0, stiffness, 6, 289).slice(0, 2) as [number, number];
   let maxGridEnergyDifference = maxDiff(zero.energies.slice(0, 2), refinedZero);
   let maxBoxEnergyDifference = maxDiff(zero.energies.slice(0, 2), enlargedZero);
   for (const row of rows) {
@@ -152,9 +157,9 @@ export function computeSpatialDoubleWell(job: SpatialDoubleWellJob): Pick<Spatia
     if (delta === 0) continue;
     const base = row.states.map(state => state.energy);
     maxGridEnergyDifference = Math.max(maxGridEnergyDifference,
-      maxDiff(base, eigensystem(refined.x, refined.dx, delta).energies.slice(0, 2)));
+      maxDiff(base, spatialWellLowEnergies(delta, stiffness, HALF_WIDTH, 481).slice(0, 2)));
     maxBoxEnergyDifference = Math.max(maxBoxEnergyDifference,
-      maxDiff(base, eigensystem(enlarged.x, enlarged.dx, delta).energies.slice(0, 2)));
+      maxDiff(base, spatialWellLowEnergies(delta, stiffness, 6, 289).slice(0, 2)));
   }
   return { source: { repository: "https://github.com/expert10000/theory", revision: SPATIAL_WELL_REVISION,
       sections: ["51.5", "51.13", "51.26"] },

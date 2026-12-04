@@ -49,11 +49,28 @@ The scene's 3D height and separate display rows are visual aids, not extra
 spatial dimensions. They are explicitly labelled, with the unscaled numerical
 arrays retained in the bundle.
 
+## Fixed barrier panel
+
+The next saved run type varies the quartic strength over exactly
+`a = 0.20, 0.30, 0.45, 0.65`, with 5 or 9 detunings for each. It keeps the
+same 241-point, dimensionless Dirichlet grid and gives each barrier its own
+zero-detuning localized basis. Every saved barrier/detuning cell contains the
+two spatial eigenstates, the third-level separation, projected 2×2 gap and
+left probabilities, approximation errors, and separate grid and box energy
+differences. The zero-detuning tunnel gap decreases across the four declared
+barriers. This is a finite model result, not a universal monotonicity claim.
+
+Barrier runs have a separate versioned schema and store, so existing saved
+`spatial_double_well` runs continue to reopen with their original potential.
+SciPy independently reproduces all 36 spectra, eigenvector magnitudes,
+half-line probabilities, and per-cell convergence differences.
+
 Checks:
 
 ```text
 npm run typecheck
 npm test
 npm run verify:spatial-double-well-scipy
+npm run verify:spatial-well-barriers-scipy
 npm run test:spatial-double-well-desktop
 ```

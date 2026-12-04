@@ -20,6 +20,7 @@ import type {
 import { Spectrum, format } from "./Spectrum";
 import {Chapter51CoupledWellLens} from "./Chapter51CoupledWellLens";
 import {SpatialDoubleWellLab} from "./SpatialDoubleWellLab";
+import {SpatialWellBarrierLab} from "./SpatialWellBarrierLab";
 import {ScientificSelectionPanel} from "./ScientificSelectionPanel";
 import {SelectionReferenceCard} from "./SelectionReferenceCard";
 import {activeSelectionReference,type SelectionSources} from "./selection-reference";
@@ -107,6 +108,7 @@ declare global {
     quantum: QuantumBridge & import("../../../packages/contracts/bose-hubbard").BoseHubbardBridge &
       import("../../../packages/contracts/bose-chain").BoseChainBridge &
       import("../../../packages/contracts/spatial-double-well").SpatialDoubleWellBridge &
+      import("../../../packages/contracts/spatial-well-barriers").SpatialWellBarrierBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
@@ -1101,6 +1103,7 @@ export function App() {
                     onSelectLevel={level=>chooseSelection({kind:"energy",model:"two_level",runId:result.runId,level})}
                     onOpenScene={()=>viewSavedScene(result.runId)}/>}
                   <SpatialDoubleWellLab bridge={window.quantum} onOpenScene={viewSpatialWellScene}/>
+                  <SpatialWellBarrierLab bridge={window.quantum}/>
                   {comparison && (
                     <section
                       className="spectrum-comparison"

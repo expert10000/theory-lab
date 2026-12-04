@@ -3,6 +3,7 @@ import type { QuantumBridge } from "../../../packages/contracts";
 import type { BoseHubbardBridge } from "../../../packages/contracts/bose-hubbard";
 import type { BoseChainBridge } from "../../../packages/contracts/bose-chain";
 import type { SpatialDoubleWellBridge } from "../../../packages/contracts/spatial-double-well";
+import type { SpatialWellBarrierBridge } from "../../../packages/contracts/spatial-well-barriers";
 import type { BoseChainQuenchBridge } from "../../../packages/contracts/bose-chain-quench";
 import type { BoseChainMeasurementBridge } from "../../../packages/contracts/bose-chain-measurement";
 import type { BoseChainOpenBridge } from "../../../packages/contracts/bose-chain-open";
@@ -21,7 +22,10 @@ import type { LatticePairingBridge } from "../../../packages/contracts/lattice-p
 import type { Ute2TopologyBridge } from "../../../packages/contracts/ute2-topology";
 import type { Ute2EdgeBridge } from "../../../packages/contracts/ute2-edge";
 import type { Ute2SceneBridge } from "../../../packages/quantum-scene/ute2";
-const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubleWellBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & PreparationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
+const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubleWellBridge & SpatialWellBarrierBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & PreparationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
+  runSpatialWellBarriers: job => ipcRenderer.invoke("quantum:spatial-well-barriers-run", job),
+  listSpatialWellBarrierRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-barrier-runs"),
+  getSpatialWellBarrierRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-barrier-run", runId),
   runSpatialDoubleWell: job => ipcRenderer.invoke("quantum:spatial-double-well-run", job),
   listSpatialDoubleWellRuns: () => ipcRenderer.invoke("quantum:list-spatial-double-well-runs"),
   getSpatialDoubleWellRun: runId => ipcRenderer.invoke("quantum:get-spatial-double-well-run", runId),

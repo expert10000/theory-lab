@@ -33,6 +33,8 @@ import { BoseHubbardRunStore } from "./bose-hubbard-runs";
 import { BoseChainRunStore } from "./bose-chain-runs";
 import { SpatialDoubleWellRunStore } from "./spatial-double-well-runs";
 import { assertSpatialDoubleWellJob } from "../../../packages/contracts/spatial-double-well";
+import { SpatialWellBarrierRunStore } from "./spatial-well-barrier-runs";
+import { assertSpatialWellBarrierJob } from "../../../packages/contracts/spatial-well-barriers";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -160,6 +162,7 @@ app.whenReady().then(() => {
   const boseHubbardRuns = new BoseHubbardRunStore(join(app.getPath("userData"), "bose-hubbard-runs"));
   const boseChainRuns = new BoseChainRunStore(join(app.getPath("userData"), "bose-chain-runs"));
   const spatialDoubleWellRuns = new SpatialDoubleWellRunStore(join(app.getPath("userData"), "spatial-double-well-runs"));
+  const spatialWellBarrierRuns = new SpatialWellBarrierRunStore(join(app.getPath("userData"), "spatial-well-barrier-runs"));
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -369,6 +372,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid spatial double-well run ID");
     return spatialDoubleWellRuns.get(runId);
+  });
+  ipcMain.handle("quantum:spatial-well-barriers-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellBarrierJob(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellBarrierRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-barrier-runs", event => {
+    trusted(event); return spatialWellBarrierRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-barrier-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid spatial barrier run ID");
+    return (await spatialWellBarrierRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);

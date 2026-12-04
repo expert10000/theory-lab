@@ -25,6 +25,7 @@ try {
   page.on("pageerror", error => console.error("Spatial smoke page error:", error));
   page.on("console", message => { if (message.type() === "error") console.error("Spatial smoke console:", message.text()); });
   await page.getByTestId("worker-status").filter({ hasText: "READY" }).waitFor({ timeout: 45000 });
+  await page.getByTestId("result-state").filter({ hasText: "COMPUTED" }).waitFor({ timeout: 30000 });
   const lab = page.getByTestId("spatial-double-well-lab");
   await lab.waitFor();
   await lab.getByTestId("spatial-well-run").click();
@@ -41,6 +42,19 @@ try {
   assert.ok(saved.samples[8].gapRelativeError > .1);
   await mkdir("artifacts", { recursive: true });
   await lab.screenshot({ path: "artifacts/spatial-double-well-lab.png" });
+  const barriers = page.getByTestId("spatial-barrier-lab");
+  await barriers.getByTestId("barrier-study-run").click();
+  await barriers.getByRole("status").filter({ hasText: "Saved four barrier strengths" }).waitFor();
+  await barriers.getByRole("button", { name: /BARRIER a = 0\.65/ }).click();
+  assert.match(await barriers.locator(".sb-barriers button[aria-pressed=true]").innerText(), /0\.65/);
+  await barriers.getByRole("button", { name: /Barrier 0\.65, detuning 3\.00/ }).click();
+  const barrierSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellBarrierRuns();
+    return window.quantum.getSpatialWellBarrierRun(rows[0].runId);
+  });
+  assert.equal(barrierSaved.barriers.length, 4);
+  assert.ok(barrierSaved.barriers[3].samples[4].convergence.gridEnergyDifference < .001);
+  await barriers.screenshot({ path: "artifacts/spatial-well-barriers.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
