@@ -31,6 +31,8 @@ import {IsingQuenchStore} from "./ising-quench";
 import { QecRepetitionRunStore } from "./qec-repetition-runs";
 import { BoseHubbardRunStore } from "./bose-hubbard-runs";
 import { BoseChainRunStore } from "./bose-chain-runs";
+import { SpatialDoubleWellRunStore } from "./spatial-double-well-runs";
+import { assertSpatialDoubleWellJob } from "../../../packages/contracts/spatial-double-well";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -157,6 +159,7 @@ app.whenReady().then(() => {
   const qecRuns = new QecRepetitionRunStore(join(app.getPath("userData"), "qec-repetition-runs"));
   const boseHubbardRuns = new BoseHubbardRunStore(join(app.getPath("userData"), "bose-hubbard-runs"));
   const boseChainRuns = new BoseChainRunStore(join(app.getPath("userData"), "bose-chain-runs"));
+  const spatialDoubleWellRuns = new SpatialDoubleWellRunStore(join(app.getPath("userData"), "spatial-double-well-runs"));
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -350,6 +353,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid chain run ID");
     return boseChainRuns.get(runId);
+  });
+  ipcMain.handle("quantum:spatial-double-well-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialDoubleWellJob(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialDoubleWellRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-double-well-runs", event => {
+    trusted(event); return spatialDoubleWellRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-double-well-run", (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid spatial double-well run ID");
+    return spatialDoubleWellRuns.get(runId);
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -702,6 +721,47 @@ app.whenReady().then(() => {
     if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
       throw new Error("Chain handoff source changed");
     await checkedChainScene(runId, stateIndex, preview.scene.provenance.resultSha256);
+    await launchMath3D(target, directory);
+    return directory;
+  });
+  const checkedSpatialWellScene = async (runId: unknown, sampleIndex: unknown, expectedHash?: unknown) => {
+    if (typeof runId !== "string" || !Number.isInteger(sampleIndex) || (sampleIndex as number) < 0 || (sampleIndex as number) > 8)
+      throw new Error("Invalid spatial double-well scene selection");
+    if (expectedHash !== undefined && (typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash)))
+      throw new Error("Invalid expected spatial double-well source hash");
+    const payload = await spatialDoubleWellRuns.scene(runId, sampleIndex as number);
+    if (expectedHash !== undefined && payload.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Spatial double-well source changed after scene preview");
+    return payload;
+  };
+  ipcMain.handle("quantum:spatial-double-well-scene", (event, runId: unknown, sampleIndex: unknown) => {
+    trusted(event); return checkedSpatialWellScene(runId, sampleIndex);
+  });
+  ipcMain.handle("quantum:export-spatial-double-well-scene", async (event, runId: unknown, sampleIndex: unknown, expectedHash: unknown) => {
+    trusted(event);
+    if (typeof expectedHash !== "string") throw new Error("Expected spatial double-well source hash is required");
+    const preview = await checkedSpatialWellScene(runId, sampleIndex, expectedHash);
+    const selection = await dialog.showOpenDialog({ title: "Choose parent folder for a verified spatial double-well frame", properties: ["openDirectory"] });
+    if (selection.canceled || !selection.filePaths[0]) return null;
+    const payload = await checkedSpatialWellScene(runId, sampleIndex, preview.scene.provenance.resultSha256);
+    return writeSceneBundle(payload, selection.filePaths[0]);
+  });
+  ipcMain.handle("quantum:open-spatial-double-well-in-math3d", async (event, runId: unknown, sampleIndex: unknown, expectedHash: unknown) => {
+    trusted(event);
+    if (typeof expectedHash !== "string") throw new Error("Expected spatial double-well source hash is required");
+    const preview = await checkedSpatialWellScene(runId, sampleIndex, expectedHash);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+    const target = await chooseMath3DTarget(win);
+    if (!target) return null;
+    const payload = await checkedSpatialWellScene(runId, sampleIndex, preview.scene.provenance.resultSha256);
+    const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+    await mkdir(parent, { recursive: true });
+    const directory = await writeSceneBundle(payload, parent);
+    const reopened = await readSceneBundle(directory);
+    if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
+      throw new Error("Spatial double-well handoff source changed");
+    await checkedSpatialWellScene(runId, sampleIndex, preview.scene.provenance.resultSha256);
     await launchMath3D(target, directory);
     return directory;
   });

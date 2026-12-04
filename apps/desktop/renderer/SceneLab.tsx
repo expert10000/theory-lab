@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type { QuantumBridge, RunSummary } from "../../../packages/contracts";
 import type { BoseHubbardBridge, BoseHubbardRunSummary } from "../../../packages/contracts/bose-hubbard";
 import type { BoseChainBridge, BoseChainRunSummary } from "../../../packages/contracts/bose-chain";
+import type { SpatialDoubleWellBridge, SpatialDoubleWellSummary } from "../../../packages/contracts/spatial-double-well";
 import type { BoseChainQuenchBridge, BoseChainQuenchSummary } from "../../../packages/contracts/bose-chain-quench";
 import type { BoseChainEntanglementBridge, BoseChainEntanglementResult,
   BoseChainEntanglementSummary } from "../../../packages/contracts/bose-chain-entanglement";
@@ -23,10 +24,11 @@ import {StreamViewer,type SceneStreamSource} from "../../../packages/quantum-3d/
 import {sceneFocusForLaunch,type SceneLaunch} from "./scene-bridge";
 import "../../../packages/quantum-3d/scene.css";
 
-export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & BoseChainQuenchBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void }) {
+export function SceneLab({ bridge,launch,onOpenDimer,onOpenSpatialWell }: { bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubleWellBridge & BoseChainQuenchBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge;launch?:SceneLaunch|null;onOpenDimer?:()=>void;onOpenSpatialWell?:()=>void }) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [dimerRuns, setDimerRuns] = useState<BoseHubbardRunSummary[]>([]);
   const [chainRuns, setChainRuns] = useState<BoseChainRunSummary[]>([]);
+  const [wellRuns, setWellRuns] = useState<SpatialDoubleWellSummary[]>([]);
   const [quenchRuns, setQuenchRuns] = useState<BoseChainQuenchSummary[]>([]);
   const [entanglementRuns, setEntanglementRuns] = useState<BoseChainEntanglementSummary[]>([]);
   const [entanglementResult, setEntanglementResult] = useState<BoseChainEntanglementResult|null>(null);
@@ -38,15 +40,18 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
   const [quenchSampleIndex, setQuenchSampleIndex] = useState(launch?.source==="bose_chain_quench"?launch.stateIndex??0:0);
   const [chainRunId, setChainRunId] = useState(launch?.source==="bose_chain"?launch.runId:"");
   const [chainStateIndex, setChainStateIndex] = useState(launch?.source==="bose_chain"?launch.stateIndex??0:0);
+  const [wellRunId, setWellRunId] = useState(launch?.source==="spatial_double_well"?launch.runId:"");
+  const [wellSampleIndex, setWellSampleIndex] = useState(launch?.source==="spatial_double_well"?launch.stateIndex??0:0);
   const [dimerRunId, setDimerRunId] = useState(launch?.source==="bose_hubbard"?launch.runId:"");
   const [dimerStateIndex, setDimerStateIndex] = useState(launch?.stateIndex??0);
   const [runId, setRunId] = useState(launch?.source?"":launch?.runId??"");
   const [savedPayload, setPayload] = useState<ScenePayload | null>(null);
   const [dimerPayload, setDimerPayload] = useState<ScenePayload | null>(null);
   const [chainPayload, setChainPayload] = useState<ScenePayload | null>(null);
+  const [wellPayload, setWellPayload] = useState<ScenePayload | null>(null);
   const [quenchPayload, setQuenchPayload] = useState<ScenePayload | null>(null);
   const [imported, setImported] = useState<ScenePayload | null>(null);
-  const [source, setSource] = useState<"saved" | "bose_hubbard" | "bose_chain" | "bose_chain_quench" | "bundle" | "example"|"stream">(launch?.source??"saved");
+  const [source, setSource] = useState<"saved" | "bose_hubbard" | "bose_chain" | "bose_chain_quench" | "spatial_double_well" | "bundle" | "example"|"stream">(launch?.source??"saved");
   const [stream,setStream]=useState<(SceneStreamSource&{id:string})|null>(null);
   const [example, setExample] = useState<{
     request: SceneExampleRequest;
@@ -63,9 +68,10 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       : source === "bundle"
         ? imported
         : source === "bose_hubbard" ? dimerPayload : source === "bose_chain" ? chainPayload
-          : source === "bose_chain_quench" ? quenchPayload : savedPayload;
+          : source === "bose_chain_quench" ? quenchPayload : source === "spatial_double_well" ? wellPayload : savedPayload;
   const selectedChain = chainRuns.find(row => row.runId === chainRunId);
   const selectedQuench = quenchRuns.find(row => row.runId === quenchRunId);
+  const selectedWell = wellRuns.find(row => row.runId === wellRunId);
   const selectedEntanglement = entanglementRuns.find(row => row.sourceRunId===quenchRunId &&
     row.sourceResultSha256===selectedQuench?.resultSha256);
   const matchingBackactions=backactionRuns.filter(row=>row.sourceRunId===quenchRunId&&
@@ -77,6 +83,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
   const dimerSequence = useRef(0);
   const chainSequence = useRef(0);
   const quenchSequence = useRef(0);
+  const wellSequence = useRef(0);
   async function refresh() {
     try {
       const values = (await bridge.listRuns()).filter((r) =>
@@ -88,6 +95,9 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       setDimerRunId(current => dimers.some(row=>row.runId===current)?current:dimers[0]?.runId??"");
       const chains = await bridge.listBoseChainRuns();
       setChainRuns(chains);
+      const wells = await bridge.listSpatialDoubleWellRuns();
+      setWellRuns(wells);
+      setWellRunId(current => wells.some(row => row.runId === current) ? current : wells[0]?.runId ?? "");
       setChainRunId(current => chains.some(row=>row.runId===current)?current:chains[0]?.runId??"");
       const quenches = await bridge.listBoseChainQuenches();
       setQuenchRuns(quenches);
@@ -117,10 +127,25 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     } else if (launch.source==="bose_chain_quench") {
       setQuenchRunId(launch.runId);setQuenchSampleIndex(launch.stateIndex??0);
       setSource("bose_chain_quench");setIntent(null);
+    } else if (launch.source==="spatial_double_well") {
+      setWellRunId(launch.runId);setWellSampleIndex(launch.stateIndex??0);
+      setSource("spatial_double_well");setIntent(null);
     } else {
       setRunId(launch.runId);setSavedView(launch.view);setSource("saved");setIntent(launch);
     }
   },[launch?.nonce]);
+  useEffect(() => {
+    const request = ++wellSequence.current;
+    if (source !== "spatial_double_well") return;
+    setWellPayload(null); setHandoff(null); setMessage("");
+    if (!wellRunId) { setBusy(false); return; }
+    setBusy(true);
+    void bridge.getSpatialDoubleWellScene(wellRunId, wellSampleIndex)
+      .then(value => { if (request === wellSequence.current) setWellPayload(value); })
+      .catch(error => { if (request === wellSequence.current) setMessage(error instanceof Error ? error.message : String(error)); })
+      .finally(() => { if (request === wellSequence.current) setBusy(false); });
+    return () => { wellSequence.current++; };
+  }, [bridge, wellRunId, wellSampleIndex, source]);
   const linked=source==="saved"&&payload?sceneFocusForLaunch(payload,intent):null;
   useEffect(() => {
     const request = ++sequence.current;
@@ -228,6 +253,8 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     try {
       const path = source === "bose_chain_quench" && payload
           ? await bridge.exportBoseChainQuenchScene(quenchRunId,quenchSampleIndex,payload.scene.provenance.resultSha256)
+          : source === "spatial_double_well" && payload
+          ? await bridge.exportSpatialDoubleWellScene(wellRunId,wellSampleIndex,payload.scene.provenance.resultSha256)
           : source === "bose_chain" && payload
           ? await bridge.exportBoseChainScene(chainRunId,chainStateIndex,payload.scene.provenance.resultSha256)
           : source === "bose_hubbard" && payload
@@ -259,7 +286,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
     finally{setBusy(false);}
   }
   async function openInMath3D() {
-    if ((source !== "saved" && source !== "bundle" && source !== "bose_hubbard" && source !== "bose_chain" && source !== "bose_chain_quench") || !payload) return;
+    if ((source !== "saved" && source !== "bundle" && source !== "bose_hubbard" && source !== "bose_chain" && source !== "bose_chain_quench" && source !== "spatial_double_well") || !payload) return;
     const current = runId, selectedView = savedView, sourceHash = payload.scene.provenance.resultSha256;
     setHandoff(null); setBusy(true); setMessage("");
     try {
@@ -283,6 +310,11 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
       if (source === "bose_chain_quench") {
         const directory = await bridge.openBoseChainQuenchInMath3D(quenchRunId,quenchSampleIndex,sourceHash);
         setMessage(directory ? "Math3D launched with the verified recorded quench frame." : "Math3D launch cancelled");
+        return;
+      }
+      if (source === "spatial_double_well") {
+        const directory = await bridge.openSpatialDoubleWellInMath3D(wellRunId,wellSampleIndex,sourceHash);
+        setMessage(directory ? "Math3D launched with the verified recorded double-well sample." : "Math3D launch cancelled");
         return;
       }
       const receipt = await bridge.openInMath3D(current, selectedView, sourceHash);
@@ -373,11 +405,30 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
         <h2>One result. A portable scene.</h2>
         <p>
           Preview verified saved Bloch trajectories, SSH sublattices and bonds,
-          Ising magnetization, QWZ curvature, supplied SSH/QWZ bands, hydrogenic orbital fields, and finite Bose–Hubbard dimer, chain and recorded quench frames.
+          Ising magnetization, QWZ curvature, supplied SSH/QWZ bands, hydrogenic orbital fields, Chapter 51 spatial double-well samples, and finite Bose–Hubbard dimer, chain and recorded quench frames.
           Export the scene and binary datasets as a new .qscene folder. A
           saved run can open directly in a local Math3D checkout after its bundle
           is written and verified. Choose the Math3D checkout once.
         </p>
+        <div className="scene-run-controls" data-testid="spatial-well-scene-controls">
+          <label>Saved Chapter 51 spatial well
+            <select aria-label="Saved spatial well scene run" value={wellRunId} disabled={busy}
+              onChange={event=>{setWellRunId(event.target.value);setWellSampleIndex(0);setSource("spatial_double_well");setIntent(null);}}>
+              {!wellRuns.length&&<option value="">No saved spatial well runs</option>}
+              {wellRunId&&!selectedWell&&<option value={wellRunId}>Requested run · {wellRunId.slice(-8)}</option>}
+              {wellRuns.map(row=><option key={row.runId} value={row.runId}>±{row.maxDetuning} · {row.samples} detuning samples · {row.runId.slice(-8)}</option>)}
+            </select>
+          </label>
+          <label>Recorded detuning sample {wellSampleIndex+1}/{selectedWell?.samples??0}
+            <input aria-label="Spatial well scene sample" type="range" min="0" max={Math.max(0,(selectedWell?.samples??1)-1)} step="1"
+              value={wellSampleIndex} disabled={busy||!wellRunId}
+              onChange={event=>{setWellSampleIndex(Number(event.target.value));setSource("spatial_double_well");setIntent(null);}}/>
+          </label>
+          <button type="button" disabled={busy||wellSampleIndex===0} onClick={()=>{setWellSampleIndex(value=>value-1);setSource("spatial_double_well");}}>← Previous sample</button>
+          <button type="button" disabled={busy||!selectedWell||wellSampleIndex>=selectedWell.samples-1} onClick={()=>{setWellSampleIndex(value=>value+1);setSource("spatial_double_well");}}>Next sample →</button>
+          <button type="button" disabled={busy||!wellRunId} onClick={()=>{setSource("spatial_double_well");setIntent(null);}}>View saved sample</button>
+          {source==="spatial_double_well"&&<button type="button" onClick={onOpenSpatialWell}>Back to Chapter 51 lab ↗</button>}
+        </div>
         <div className="scene-run-controls" data-testid="quench-scene-controls">
           <label>Saved Bose–Hubbard quench
             <select aria-label="Saved chain quench" value={quenchRunId} disabled={busy}
@@ -495,7 +546,7 @@ export function SceneLab({ bridge,launch,onOpenDimer }: { bridge: QuantumBridge 
           <button data-testid="export-scene-stream" disabled={busy||source!=="saved"||!payload} onClick={()=>void exportScene("stream")}>Export chunked LOD bundle</button>
           <button data-testid="import-scene-stream" disabled={busy} onClick={()=>void importStream()}>Open chunked scene bundle</button>
           <button data-testid="prepare-scene-handoff" disabled={busy||source!=="saved"||!payload} onClick={()=>void prepareHandoff()}>Prepare verified external-viewer bundle</button>
-          <button data-testid="open-in-math3d" disabled={busy||!payload||(source!=="saved"&&source!=="bundle"&&source!=="bose_hubbard"&&source!=="bose_chain"&&source!=="bose_chain_quench")} onClick={()=>void openInMath3D()}>Open in Math3D</button>
+          <button data-testid="open-in-math3d" disabled={busy||!payload||(source!=="saved"&&source!=="bundle"&&source!=="bose_hubbard"&&source!=="bose_chain"&&source!=="bose_chain_quench"&&source!=="spatial_double_well")} onClick={()=>void openInMath3D()}>Open in Math3D</button>
           {source === "saved" && payload?.scene.provenance.model === "qwz" && <>
             <button data-testid="open-qwz-study-math3d" disabled={busy} onClick={() => void openQwzStudy("new")}>Open both QWZ views in new Math3D Project</button>
             <button data-testid="attach-qwz-study-math3d" disabled={busy} onClick={() => void openQwzStudy("attach")}>Attach both QWZ views to current Math3D Project</button>

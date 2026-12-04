@@ -1,0 +1,59 @@
+# Chapter 51 spatial double well
+
+This is a finite 1D companion to the Chapter 51 two-state well lens. Volume VIII
+§51.5 introduces the localized-state reduction, §51.13 calls for independent
+grid and box checks, and §51.26 gives the two-state anticrossing. The companion
+uses the inspected `theory` revision
+`48e2036ba7c7dd5c79d54749341a79d41770cbb7`. It is not a measured device
+or a calibrated Rb87 potential.
+
+The declared dimensionless Hamiltonian is
+
+\[
+H=-\frac12\frac{d^2}{dx^2}+0.3(x^2-1.5^2)^2-\frac{\delta x}{3},
+\qquad m=\hbar=1.
+\]
+
+The physical solve has 241 points on `[-5,5]`, Dirichlet endpoints, and 5 or 9
+recorded detunings across a user-selected span `±0.4` through `±4`. The
+three lowest tridiagonal eigenvalues and the first two normalized real
+eigenvectors are computed. Each record saves the potential, signed wavefunction,
+probability density, energy, left/right half-line probabilities, residual,
+normalization, overlap, and comparison values. The third energy marks the
+first omitted level; its eigenvector is not presented as a recorded state.
+
+The zero-detuning even and odd eigenstates define one fixed localized
+left/right basis for the entire sweep. Projecting the spatial Hamiltonian into
+that basis gives the comparison 2×2 matrix. This shares the form of the
+existing Chapter 51 lens; its coefficients come from this declared potential,
+so a prior unrelated two-level run is never treated as the same system. The
+comparison reports the spatial and projected gaps, physical `P(x<0)`, projected
+left occupation, and each spatial state's weight outside the fixed two-state
+subspace. A 5% guide marks where any gap error, half-line probability error,
+or subspace leakage exceeds its threshold. That threshold is a display guide,
+not a transition or universal validity boundary.
+
+Grid convergence compares 241 with 481 points at fixed `[-5,5]`. Box convergence
+compares `[-5,5]` with `[-6,6]` at fixed spacing. Both checks cover every
+saved detuning. The lab exposes their maximum energy shifts,
+plus the largest state norm error, overlap, and residual. An independent SciPy
+`eigh_tridiagonal` check reproduces all saved energies, eigenvector magnitudes,
+and left probabilities.
+
+Runs are saved with job/result hashes and exact source metadata. Reopening
+recomputes the bounded scientific arrays, so changing and rehashing a result
+does not pass. Scenes steps through the recorded detunings and produces a QVIS
+scene for the selected sample. Each scene includes the saved potential and
+both densities as verified scalar datasets; Math3D opens that selected scene.
+The scene's 3D height and separate display rows are visual aids, not extra
+spatial dimensions. They are explicitly labelled, with the unscaled numerical
+arrays retained in the bundle.
+
+Checks:
+
+```text
+npm run typecheck
+npm test
+npm run verify:spatial-double-well-scipy
+npm run test:spatial-double-well-desktop
+```

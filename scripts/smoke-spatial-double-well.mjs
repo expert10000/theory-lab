@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
+import { createRequire } from "node:module";
+import { _electron as electron } from "playwright";
+
+const root = await mkdtemp(join(tmpdir(), "qlab-spatial-well-"));
+const profile = join(root, "profile"), target = join(root, "math3d"), capture = join(root, "launched.json");
+await mkdir(profile);
+await mkdir(join(target, "node_modules", "electron", "dist"), { recursive: true });
+await mkdir(join(target, "renderer", "dist"), { recursive: true });
+await mkdir(join(target, "dist"), { recursive: true });
+await writeFile(join(target, "package.json"), JSON.stringify({ name: "math3d", main: "dist/main.js" }));
+await writeFile(join(target, "dist", "main.js"),
+  "require('node:fs').writeFileSync(process.env.QLAB_MATH3D_CAPTURE, JSON.stringify({ argv: process.argv }));\n");
+await writeFile(join(target, "renderer", "dist", "index.html"), "<!doctype html>\n");
+await copyFile(process.execPath, join(target, "node_modules", "electron", "dist", process.platform === "win32" ? "electron.exe" : "electron"));
+const env = { ...process.env, QLAB_TEST_PROFILE: profile, QLAB_MATH3D_HOME: target, QLAB_MATH3D_CAPTURE: capture };
+delete env.ELECTRON_RUN_AS_NODE;
+const desktop = await electron.launch({ args: ["."], cwd: resolve("."), env });
+try {
+  const page = await desktop.firstWindow();
+  desktop.on("disconnected", () => console.error("Spatial smoke: Electron disconnected"));
+  page.on("pageerror", error => console.error("Spatial smoke page error:", error));
+  page.on("console", message => { if (message.type() === "error") console.error("Spatial smoke console:", message.text()); });
+  await page.getByTestId("worker-status").filter({ hasText: "READY" }).waitFor({ timeout: 45000 });
+  const lab = page.getByTestId("spatial-double-well-lab");
+  await lab.waitFor();
+  await lab.getByTestId("spatial-well-run").click();
+  await lab.getByRole("status").filter({ hasText: "Saved exact spatial run" }).waitFor();
+  const initial = await lab.locator(".sdw-frames strong").innerText();
+  await lab.getByRole("button", { name: "Next →" }).click();
+  assert.notEqual(await lab.locator(".sdw-frames strong").innerText(), initial);
+  const saved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialDoubleWellRuns();
+    return window.quantum.getSpatialDoubleWellRun(rows[0].runId);
+  });
+  assert.equal(saved.samples.length, 9);
+  assert.equal(saved.grid.points, 241);
+  assert.ok(saved.samples[8].gapRelativeError > .1);
+  await mkdir("artifacts", { recursive: true });
+  await lab.screenshot({ path: "artifacts/spatial-double-well-lab.png" });
+  await lab.getByTestId("spatial-well-scene").click();
+  await page.getByTestId("scenes-page").waitFor();
+  const sceneControls = page.getByTestId("spatial-well-scene-controls");
+  const sampleSlider = sceneControls.getByRole("slider", { name: "Spatial well scene sample" });
+  assert.equal(await sampleSlider.inputValue(), "5");
+  await sceneControls.getByRole("button", { name: "Next sample →" }).click();
+  assert.equal(await sampleSlider.inputValue(), "6");
+  await sceneControls.getByRole("button", { name: "← Previous sample" }).click();
+  assert.equal(await sampleSlider.inputValue(), "5");
+  const scene = await page.evaluate(({ id, sample }) =>
+    window.quantum.getSpatialDoubleWellScene(id, sample), { id: saved.runId, sample: 5 });
+  assert.equal(scene.scene.provenance.runId, saved.runId);
+  assert.equal(scene.scene.provenance.parameters.sampleIndex, 5);
+  for (const id of ["potential", "state-0-density", "state-1-density"])
+    assert.ok(scene.scene.objects.some(o => o.id === id));
+  await page.getByTestId("open-in-math3d").click();
+  await page.getByRole("status").filter({ hasText: "Math3D launched" }).waitFor({ timeout: 15000 });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const launch = JSON.parse(await readFile(capture, "utf8"));
+  const flag = launch.argv.indexOf("--quantum-scene");
+  assert.ok(flag >= 0);
+  const directory = launch.argv[flag + 1];
+  const exported = JSON.parse(await readFile(join(directory, "scene.json"), "utf8"));
+  assert.equal(exported.provenance.resultSha256, scene.scene.provenance.resultSha256);
+  assert.equal(exported.provenance.parameters.sampleIndex, 5);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(directory);
+    for (const id of ["potential", "state-0-density", "state-1-density"])
+      assert.ok(imported.mappedObjectIds.includes(id), `Math3D must map ${id}`);
+    assert.ok(imported.document.geometry.segments.length > 700);
+  }
+  console.log("PASS: bounded spatial well, saved detuning samples, verified scene, and Math3D handoff");
+} finally {
+  await desktop.close();
+  const safeRoot = resolve(root);
+  if (!safeRoot.startsWith(resolve(tmpdir()) + sep) || !safeRoot.includes("qlab-spatial-well-"))
+    throw new Error("Unsafe spatial-well smoke cleanup path");
+  await rm(safeRoot, { recursive: true, force: true });
+}

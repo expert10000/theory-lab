@@ -58,6 +58,8 @@
     "accept:packaged-qwz": "node scripts/accept-packaged-qwz.mjs",
     "test:math3d-handoff": "npm run build && node scripts/smoke-math3d-handoff.mjs",
     "test:chapter51-desktop": "npm run build && node scripts/smoke-chapter51.mjs",
+    "test:spatial-double-well-desktop": "npm run build && node scripts/smoke-spatial-double-well.mjs",
+    "verify:spatial-double-well-scipy": "tsx scripts/verify-spatial-double-well.ts",
     "test:math3d-installed-target": "npm run build && node scripts/smoke-math3d-installed-target.mjs",
     "test:source-run-locate": "npm run build && node scripts/smoke-source-run-locate.mjs",
     "test:ssh-ui": "npm run build && node scripts/smoke-ssh-ui.mjs",
