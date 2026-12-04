@@ -21,6 +21,7 @@ import { Spectrum, format } from "./Spectrum";
 import {Chapter51CoupledWellLens} from "./Chapter51CoupledWellLens";
 import {SpatialDoubleWellLab} from "./SpatialDoubleWellLab";
 import {SpatialWellBarrierLab} from "./SpatialWellBarrierLab";
+import {SpatialWellDynamicsLab} from "./SpatialWellDynamicsLab";
 import {ScientificSelectionPanel} from "./ScientificSelectionPanel";
 import {SelectionReferenceCard} from "./SelectionReferenceCard";
 import {activeSelectionReference,type SelectionSources} from "./selection-reference";
@@ -109,6 +110,7 @@ declare global {
       import("../../../packages/contracts/bose-chain").BoseChainBridge &
       import("../../../packages/contracts/spatial-double-well").SpatialDoubleWellBridge &
       import("../../../packages/contracts/spatial-well-barriers").SpatialWellBarrierBridge &
+      import("../../../packages/contracts/spatial-well-dynamics").SpatialWellDynamicsBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
@@ -234,6 +236,7 @@ export function App() {
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<WorkspaceTab>(()=>initialLocation.current?.tab??"spectrum");
+  const [spatialBarrierEpoch, setSpatialBarrierEpoch] = useState(0);
   const [activeModel,setActiveModel]=useState<WorkspaceModel>(()=>initialLocation.current?.model??"two_level");
   const [theorySubject,setTheorySubject]=useState<"model"|"bose_hubbard">(()=>initialLocation.current?.theorySubject??"model");
   const [theoryRun,setTheoryRun]=useState<{runId:string;nonce:number}|null>(null);
@@ -1103,7 +1106,8 @@ export function App() {
                     onSelectLevel={level=>chooseSelection({kind:"energy",model:"two_level",runId:result.runId,level})}
                     onOpenScene={()=>viewSavedScene(result.runId)}/>}
                   <SpatialDoubleWellLab bridge={window.quantum} onOpenScene={viewSpatialWellScene}/>
-                  <SpatialWellBarrierLab bridge={window.quantum}/>
+                  <SpatialWellBarrierLab bridge={window.quantum} onSaved={()=>setSpatialBarrierEpoch(value=>value+1)}/>
+                  <SpatialWellDynamicsLab bridge={window.quantum} sourceEpoch={spatialBarrierEpoch}/>
                   {comparison && (
                     <section
                       className="spectrum-comparison"

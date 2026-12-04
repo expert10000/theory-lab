@@ -65,6 +65,26 @@ Barrier runs have a separate versioned schema and store, so existing saved
 SciPy independently reproduces all 36 spectra, eigenvector magnitudes,
 half-line probabilities, and per-cell convergence differences.
 
+## Bounded localized-state dynamics
+
+The dynamics run names one hash-verified barrier study, one of its four barrier
+strengths, and one recorded final detuning. At zero detuning, its saved lowest
+two signed eigenvectors form a left-localized initial state. The detuning is
+switched once at `t = 0`, and the entire 241-point Dirichlet state propagates
+under the final Hamiltonian. This is a sudden finite-grid quench, with no
+detector or time-dependent device model.
+
+The duration `T = pi / Δ₀` is one resonant transfer time for the selected
+barrier's zero-detuning gap. A complex tridiagonal Crank–Nicolson solve records
+49 densities and their physical half-line probability. The dashed comparison
+is the fixed localized-basis 2×2 evolution integrated over the *same* half
+line, so its curve is comparable with the spatial probability. The run saves
+the initial amplitude, post-quench potential, exact source hash, norm and
+post-quench energy at every frame, and the maximum left-probability change
+when the internal timestep is halved. Reopen recomputes both resolutions and
+refuses changed result or source bytes. Independent SciPy spectral evolution
+checks representative resonance and detuned density frames.
+
 Checks:
 
 ```text
@@ -72,5 +92,6 @@ npm run typecheck
 npm test
 npm run verify:spatial-double-well-scipy
 npm run verify:spatial-well-barriers-scipy
+npm run verify:spatial-well-dynamics-scipy
 npm run test:spatial-double-well-desktop
 ```

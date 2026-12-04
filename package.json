@@ -61,6 +61,7 @@
     "test:spatial-double-well-desktop": "npm run build && node scripts/smoke-spatial-double-well.mjs",
     "verify:spatial-double-well-scipy": "tsx scripts/verify-spatial-double-well.ts",
     "verify:spatial-well-barriers-scipy": "tsx scripts/verify-spatial-well-barriers.ts",
+    "verify:spatial-well-dynamics-scipy": "tsx scripts/verify-spatial-well-dynamics.ts",
     "test:math3d-installed-target": "npm run build && node scripts/smoke-math3d-installed-target.mjs",
     "test:source-run-locate": "npm run build && node scripts/smoke-source-run-locate.mjs",
     "test:ssh-ui": "npm run build && node scripts/smoke-ssh-ui.mjs",

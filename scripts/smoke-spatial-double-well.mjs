@@ -55,6 +55,18 @@ try {
   assert.equal(barrierSaved.barriers.length, 4);
   assert.ok(barrierSaved.barriers[3].samples[4].convergence.gridEnergyDifference < .001);
   await barriers.screenshot({ path: "artifacts/spatial-well-barriers.png" });
+  const dynamics = page.getByTestId("spatial-well-dynamics-lab");
+  await dynamics.getByRole("combobox", { name: "Dynamics final detuning" }).selectOption("4");
+  await dynamics.getByTestId("spatial-dynamics-run").click();
+  await dynamics.getByRole("status").filter({ hasText: "Saved 49 verified spatial density frames" }).waitFor({ timeout: 30000 });
+  await dynamics.getByRole("slider", { name: "Spatial dynamics time frame" }).fill("24");
+  const motion = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellDynamicsRuns();
+    return window.quantum.getSpatialWellDynamicsRun(rows[0].runId);
+  });
+  assert.equal(motion.frames.length, 49);
+  assert.ok(motion.diagnostics.maxModelLeftDifference > .1);
+  await dynamics.screenshot({ path: "artifacts/spatial-well-dynamics.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

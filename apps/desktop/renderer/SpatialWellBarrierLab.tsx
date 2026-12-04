@@ -6,7 +6,7 @@ const fmt = (value: number, digits = 3) => value.toFixed(digits);
 const path = (values: number[], x: (index: number) => number, y: (value: number) => number) =>
   values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${y(value).toFixed(2)}`).join(" ");
 
-export function SpatialWellBarrierLab({ bridge }: { bridge: SpatialWellBarrierBridge }) {
+export function SpatialWellBarrierLab({ bridge, onSaved }: { bridge: SpatialWellBarrierBridge; onSaved?: () => void }) {
   const [maxDetuning, setMaxDetuning] = useState("3");
   const [samples, setSamples] = useState<5 | 9>(5);
   const [runs, setRuns] = useState<SpatialWellBarrierSummary[]>([]);
@@ -33,6 +33,7 @@ export function SpatialWellBarrierLab({ bridge }: { bridge: SpatialWellBarrierBr
       const saved = await bridge.runSpatialWellBarriers(spatialWellBarrierJob(`barrier-${crypto.randomUUID()}`, Number(maxDetuning), samples));
       setResult(saved); setBarrierIndex(1); setFrameIndex((saved.model.parameters.samples - 1) / 2);
       setRuns(await bridge.listSpatialWellBarrierRuns());
+      onSaved?.();
       setMessage(`Saved four barrier strengths across ${saved.model.parameters.samples} detunings.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
