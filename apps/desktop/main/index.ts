@@ -41,6 +41,8 @@ import { SpatialWellSweepRunStore } from "./spatial-well-sweep-runs";
 import { assertSpatialWellSweepRequest } from "../../../packages/contracts/spatial-well-sweep";
 import { SpatialWellInterferenceRunStore } from "./spatial-well-interference-runs";
 import { assertSpatialWellInterferenceRequest } from "../../../packages/contracts/spatial-well-interference";
+import { SpatialWellInterferenceMapRunStore } from "./spatial-well-interference-map-runs";
+import { assertSpatialWellInterferenceMapRequest } from "../../../packages/contracts/spatial-well-interference-map";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -172,6 +174,7 @@ app.whenReady().then(() => {
   const spatialWellDynamicsRuns = new SpatialWellDynamicsRunStore(join(app.getPath("userData"), "spatial-well-dynamics-runs"), spatialWellBarrierRuns);
   const spatialWellSweepRuns = new SpatialWellSweepRunStore(join(app.getPath("userData"), "spatial-well-sweep-runs"), spatialWellBarrierRuns);
   const spatialWellInterferenceRuns = new SpatialWellInterferenceRunStore(join(app.getPath("userData"), "spatial-well-interference-runs"), spatialWellBarrierRuns);
+  const spatialWellInterferenceMapRuns = new SpatialWellInterferenceMapRunStore(join(app.getPath("userData"), "spatial-well-interference-map-runs"), spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -445,6 +448,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid round-trip run ID");
     return (await spatialWellInterferenceRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-interference-map-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellInterferenceMapRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellInterferenceMapRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-interference-map-runs", event => {
+    trusted(event); return spatialWellInterferenceMapRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-interference-map-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid rate–hold map run ID");
+    return (await spatialWellInterferenceMapRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -935,6 +954,38 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Round-trip source changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-interference-map-cell-in-math3d",
+    async (event, runId: unknown, rateIndex: unknown, holdIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(rateIndex) ||
+          (rateIndex as number) < 0 || (rateIndex as number) > 2 ||
+          !Number.isInteger(holdIndex) || (holdIndex as number) < 0 || (holdIndex as number) > 8 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid rate–hold cell or expected source hash");
+      const make = () => spatialWellInterferenceMapRuns.playback(runId,
+        rateIndex as number, holdIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Rate–hold map changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Rate–hold map changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Rate–hold handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Rate–hold map changed after handoff");
       await launchMath3D(target, directory);
       return directory;
     });

@@ -174,6 +174,38 @@ The playback scrubber uses recorded sample order; the zero-duration hold has
 several distinct saved protocol frames at the same physical time. Exact
 physical times remain in the scene's `physical-times` dataset.
 
+## Bounded rate–hold interference map
+
+The map fixes the reference barrier at `a = 0.30` from one hash-verified
+barrier study. It runs the same forward–hold–return protocol at passage
+durations `TΔ₀ = 1, 4, 12`, each with the nine endpoint hold phases from
+`0` through `2π`. Each of the 27 cells saves 21 full-grid probability
+densities, half-line probabilities, energies, accumulated work, and the
+finite-time 2×2 prediction. Complex amplitudes are recomputed for scientific
+verification, while the map stores density frames instead of repeating the
+larger single-rate complex-state archive.
+
+For every rate, the lab compares full-grid and projected final `P(x<0)`
+over all holds. Its sampled fringe visibility is
+`(max P − min P)/(max P + min P)` over the nine recorded points; the
+corresponding range is saved separately. Each cell records the absolute
+2×2 error, phase advance, final population outside the returned
+negative-detuning lowest pair, and peak population outside the two
+instantaneous levels across the saved frames. This distinguishes weak fringe contrast,
+two-state error, and higher-level population without treating any one of
+them as an inferred decoherence measurement.
+
+Internal steps per recorded interval are `32, 64, 192` for the three rates.
+Each cell separately saves the maximum norm error, driven energy–work
+residual, halved-timestep change in `P(x<0)`, and 241-versus-481-point
+grid change. Reopen verifies both map and barrier hashes and recomputes all
+saved scientific values; a process-local digest cache only avoids repeating
+that computation for the same already-verified bytes. Selecting a cell opens
+its 21 saved potential/density pairs in Math3D. Playback uses sample order
+as its strict axis and retains exact physical times separately, including
+the repeated timestamps in the zero-duration hold. This remains a finite
+1D calculation, without a measured-device claim.
+
 Checks:
 
 ```text
@@ -184,5 +216,6 @@ npm run verify:spatial-well-barriers-scipy
 npm run verify:spatial-well-dynamics-scipy
 npm run verify:spatial-well-sweep-scipy
 npm run verify:spatial-well-interference-scipy
+npm run verify:spatial-well-interference-map-scipy
 npm run test:spatial-double-well-desktop
 ```

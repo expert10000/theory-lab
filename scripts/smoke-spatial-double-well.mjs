@@ -168,6 +168,47 @@ try {
     const imported = await importer.importQuantumSceneBundle(zeroDirectory);
     assert.equal(imported.mappedObjectIds.length, 42);
   }
+  const rateHoldMap = page.getByTestId("spatial-well-interference-map-lab");
+  await rateHoldMap.getByTestId("spatial-interference-map-run").click({ timeout: 90000, noWaitAfter: true });
+  await rateHoldMap.getByRole("status").filter({ hasText: "Saved 27 verified rate–hold cells" }).waitFor({ timeout: 90000 });
+  await rateHoldMap.getByTestId("rate-hold-cell-2-8").click();
+  assert.match(await rateHoldMap.innerText(), /Rate 12, hold 2π/);
+  await rateHoldMap.getByRole("slider", { name: "Rate–hold cell time frame" }).fill("10");
+  await rateHoldMap.screenshot({ path: "artifacts/spatial-well-interference-map.png" });
+  await rm(capture, { force: true });
+  await rateHoldMap.getByTestId("spatial-interference-map-playback").click();
+  await rateHoldMap.getByRole("status").filter({ hasText: "Opened the selected cell’s 21 saved frames" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const mapLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const mapDirectory = mapLaunch.argv[mapLaunch.argv.indexOf("--quantum-scene") + 1];
+  const mapScene = JSON.parse(await readFile(join(mapDirectory, "scene.json"), "utf8"));
+  assert.equal(mapScene.time.frameObjects.length, 21);
+  assert.equal(mapScene.provenance.parameters.rateIndex, 2);
+  assert.equal(mapScene.provenance.parameters.holdIndex, 8);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(mapDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
+  await rateHoldMap.getByTestId("rate-hold-cell-0-0").click();
+  await rm(capture, { force: true });
+  await rateHoldMap.getByTestId("spatial-interference-map-playback").click();
+  await rateHoldMap.getByRole("status").filter({ hasText: "Opened the selected cell’s 21 saved frames" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const zeroMapLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const zeroMapDirectory = zeroMapLaunch.argv[zeroMapLaunch.argv.indexOf("--quantum-scene") + 1];
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(zeroMapDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
@@ -204,7 +245,7 @@ try {
       assert.ok(imported.mappedObjectIds.includes(id), `Math3D must map ${id}`);
     assert.ok(imported.document.geometry.segments.length > 700);
   }
-  console.log("PASS: bounded spatial well, saved detuning samples, verified scene, and Math3D handoff");
+  console.log("PASS: bounded spatial wells, 27-cell return map, verified scenes, and Math3D handoff");
 } finally {
   await desktop.close();
   const safeRoot = resolve(root);

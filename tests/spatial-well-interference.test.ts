@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spatialWellBarrierJob } from "../packages/contracts/spatial-well-barriers";
+import { spatialWellBarrierJob, type SpatialWellBarrierResult } from "../packages/contracts/spatial-well-barriers";
 import { spatialWellInterferenceRequest } from "../packages/contracts/spatial-well-interference";
 import { SpatialWellBarrierRunStore } from "../apps/desktop/main/spatial-well-barrier-runs";
 import { SpatialWellInterferenceRunStore } from "../apps/desktop/main/spatial-well-interference-runs";
@@ -16,7 +16,7 @@ import { readSceneBundle, writeSceneBundle } from "../packages/quantum-scene/bun
 const digest = async (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 test("every exposed barrier at the widest detuning span meets round-trip convergence", () => {
-  const source = computeSpatialWellBarriers(spatialWellBarrierJob("wide-return-source", 3, 5));
+  const source = computeSpatialWellBarriers(spatialWellBarrierJob("wide-return-source", 3, 5)) as SpatialWellBarrierResult;
   for (let barrierIndex = 0; barrierIndex < 4; barrierIndex++) {
     const result = computeSpatialWellInterference(spatialWellInterferenceRequest(
       "verified-source", "a".repeat(64), barrierIndex), source);

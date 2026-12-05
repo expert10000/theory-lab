@@ -36,7 +36,7 @@ function schedule(index: number, passage: number, hold: number, start: number, e
     detuning: end + (start - end) * k / PASSAGE_INTERVALS,
     stage: "return" as const };
 }
-function simulate(x: number[], dx: number, stiffness: number, start: number, end: number,
+export function simulateSpatialWellRoundtrip(x: number[], dx: number, stiffness: number, start: number, end: number,
   initial: number[], passage: number, hold: number, substeps: number,
   endpointBasis?: [number[], number[]], model?: { left: number[]; right: number[];
     leftStart: number; leftEnd: number; rightStart: number; rightEnd: number; tunnel: number }) {
@@ -105,11 +105,11 @@ export function computeSpatialWellInterference(request: SpatialWellInterferenceR
   const fineInitial = spatialWellEigensystem(fineX, fineDx, start, row.stiffness).vectors[0];
   const holds = SPATIAL_INTERFERENCE_HOLD_PHASES.map(holdPhaseGuide => {
     const holdDuration = holdPhaseGuide / endpointGap;
-    const base = simulate(x, dx, row.stiffness, start, end, initial, passageDuration,
+    const base = simulateSpatialWellRoundtrip(x, dx, row.stiffness, start, end, initial, passageDuration,
       holdDuration, substeps, [last.states[0].amplitude, last.states[1].amplitude], model);
-    const refined = simulate(x, dx, row.stiffness, start, end, initial, passageDuration,
+    const refined = simulateSpatialWellRoundtrip(x, dx, row.stiffness, start, end, initial, passageDuration,
       holdDuration, 2 * substeps);
-    const gridRefined = simulate(fineX, fineDx, row.stiffness, start, end, fineInitial,
+    const gridRefined = simulateSpatialWellRoundtrip(fineX, fineDx, row.stiffness, start, end, fineInitial,
       passageDuration, holdDuration, substeps);
     const frames = base.frames, final = frames.at(-1)!, firstEnergy = frames[0].energy;
     const maxNormError = Math.max(...frames.map(frame => Math.abs(frame.norm - 1)));
