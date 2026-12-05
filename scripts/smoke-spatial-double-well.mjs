@@ -128,6 +128,46 @@ try {
     assert.equal(imported.mappedObjectIds.length, 50);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const interference = page.getByTestId("spatial-well-interference-lab");
+  await interference.getByTestId("spatial-interference-run").click();
+  await interference.getByRole("status").filter({ hasText: "Saved nine verified round trips" }).waitFor({ timeout: 45000 });
+  await interference.getByRole("slider", { name: "Round-trip hold phase" }).fill("4");
+  await interference.getByRole("slider", { name: "Round-trip time frame" }).fill("20");
+  assert.match(await interference.innerText(), /Return probability fringe/);
+  await interference.screenshot({ path: "artifacts/spatial-well-interference.png" });
+  await rm(capture, { force: true });
+  await interference.getByTestId("spatial-interference-playback").click();
+  await interference.getByRole("status").filter({ hasText: "Opened all 21 saved round-trip frames" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const returnLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const returnDirectory = returnLaunch.argv[returnLaunch.argv.indexOf("--quantum-scene") + 1];
+  const returnScene = JSON.parse(await readFile(join(returnDirectory, "scene.json"), "utf8"));
+  assert.equal(returnScene.time.frameObjects.length, 21);
+  assert.equal(returnScene.time.frameObjects[20].objects.length, 2);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(returnDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
+  await interference.getByRole("slider", { name: "Round-trip hold phase" }).fill("0");
+  await rm(capture, { force: true });
+  await interference.getByTestId("spatial-interference-playback").click();
+  await interference.getByRole("status").filter({ hasText: "Opened all 21 saved round-trip frames" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const zeroLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const zeroDirectory = zeroLaunch.argv[zeroLaunch.argv.indexOf("--quantum-scene") + 1];
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(zeroDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

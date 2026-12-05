@@ -5,16 +5,16 @@ import { crankNicolsonStep } from "./spatial-well-dynamics";
 import { spatialWellEigensystem, spatialWellPotential } from "./spatial-double-well";
 
 const FRAMES = 25, SUBSTEPS = 64;
-const halfLine = (x: number[], density: number[], dx: number) => density.reduce((sum, value, i) =>
+export const halfLine = (x: number[], density: number[], dx: number) => density.reduce((sum, value, i) =>
   sum + value * dx * (x[i] < 0 ? 1 : x[i] === 0 ? .5 : 0), 0);
-const dot = (a: number[], b: number[], dx: number) => a.reduce((sum, value, i) => sum + value * b[i] * dx, 0);
-const meanX = (x: number[], re: number[], im: number[], dx: number) => x.reduce((sum, value, i) =>
+export const dot = (a: number[], b: number[], dx: number) => a.reduce((sum, value, i) => sum + value * b[i] * dx, 0);
+export const meanX = (x: number[], re: number[], im: number[], dx: number) => x.reduce((sum, value, i) =>
   sum + value * (re[i] * re[i] + im[i] * im[i]) * dx, 0);
-const densityOf = (re: number[], im: number[]) => re.map((v, i) => v * v + im[i] * im[i]);
+export const densityOf = (re: number[], im: number[]) => re.map((v, i) => v * v + im[i] * im[i]);
 const amplitudeWeight = (basis: number[], re: number[], im: number[], dx: number) =>
   dot(basis, re, dx) ** 2 + dot(basis, im, dx) ** 2;
 
-function localizedBasis(source: SpatialWellBarrierResult, barrierIndex: number) {
+export function localizedBasis(source: SpatialWellBarrierResult, barrierIndex: number) {
   const row = source.barriers[barrierIndex], zero = row.samples[(row.samples.length - 1) / 2];
   const { x, dx } = source.grid, even = zero.states[0].amplitude, odd = zero.states[1].amplitude;
   let left = even.map((v, i) => (v + odd[i]) / Math.SQRT2);
@@ -24,7 +24,7 @@ function localizedBasis(source: SpatialWellBarrierResult, barrierIndex: number) 
   return { left, right, row };
 }
 
-function energy(x: number[], re: number[], im: number[], dx: number, detuning: number, stiffness: number) {
+export function spatialEnergy(x: number[], re: number[], im: number[], dx: number, detuning: number, stiffness: number) {
   const hopping = 1 / (2 * dx * dx);
   let total = 0;
   for (let i = 1; i < x.length - 1; i++) {
@@ -35,7 +35,7 @@ function energy(x: number[], re: number[], im: number[], dx: number, detuning: n
   return total;
 }
 
-function modelStep(state: [number, number, number, number], leftEnergy: number,
+export function modelStep(state: [number, number, number, number], leftEnergy: number,
   rightEnergy: number, tunnel: number, dt: number): [number, number, number, number] {
   const [lr, li, rr, ri] = state, half = (leftEnergy - rightEnergy) / 2;
   const radius = Math.hypot(half, tunnel), c = Math.cos(radius * dt), s = radius ? Math.sin(radius * dt) / radius : dt;
@@ -45,7 +45,7 @@ function modelStep(state: [number, number, number, number], leftEnergy: number,
     c * ri - s * (tunnel * lr - half * rr)];
 }
 
-function modelLeft(state: [number, number, number, number], left: number[], right: number[],
+export function modelLeft(state: [number, number, number, number], left: number[], right: number[],
   x: number[], dx: number) {
   const [lr, li, rr, ri] = state;
   const density = x.map((_, i) => (lr * left[i] + rr * right[i]) ** 2 +
@@ -77,7 +77,7 @@ function simulate(x: number[], dx: number, stiffness: number, start: number, end
       modelLeftProbability: model ? modelLeft(reduced, model.left, model.right, x, dx) : 0,
       instantaneousGroundWeight: ground, instantaneousExcitedWeight: excited,
       outsideTwoLevels: instantaneous ? Math.max(0, norm - ground - excited) : 0,
-      norm, energy: energy(x, re, im, dx, detuning, stiffness), accumulatedWork: work,
+      norm, energy: spatialEnergy(x, re, im, dx, detuning, stiffness), accumulatedWork: work,
       meanPosition: meanX(x, re, im, dx) });
     if (frame + 1 === FRAMES) break;
     for (let step = 0; step < substeps; step++) {

@@ -137,6 +137,43 @@ tridiagonal eigenspaces, and a matrix-exponential two-state calculation
 check representative frames and the energy–work record. This remains a
 finite 1D calculation, without a measured-device claim.
 
+## Bounded forward–hold–return interference
+
+One verified barrier study supplies the initial negative-detuning spatial
+ground state and the endpoint Hamiltonians. The protocol sweeps to positive
+detuning in `4/Δ₀`, holds there, then returns at the same rate. Nine fixed
+hold durations are chosen so the *spatial endpoint gap times duration* spans
+`0` through `2π` in steps of `π/4`. This phase coordinate is a protocol
+guide, not a measured phase. Each hold saves 21 full complex-grid states and
+densities: eight forward intervals, four hold intervals, and eight return
+intervals. A fixed localized-basis 2×2 state follows the identical schedule.
+Internal steps per recorded interval are fixed by barrier strength at
+`64, 64, 128, 256` for the four saved strengths, keeping the longer
+high-barrier passages within the declared convergence limits.
+
+The lab shows the final `P(x<0)` fringe for the full grid and 2×2 model,
+the selected hold's moving density and potential, and the relative phase
+advance of the two endpoint eigenstate amplitudes during the hold. Phases
+are wrapped to `[-π,π]`; their branch cut is a plotting convention. The
+reported final population outside the lowest two levels uses the *returned*
+negative-detuning eigenbasis. The model starts from the normalized
+projection of the spatial initial state, and its retained weight is shown.
+Differences between the curves therefore expose the limits of that fixed
+two-state comparison for the declared barrier and sweep.
+
+Every saved hold records norm, energy–work residual, halved-timestep
+`P(x<0)` change, and 241-versus-481-grid change. During the positive-end
+hold, detuning is fixed and work does not accumulate; during the passages,
+`dW = −⟨x⟩ dδ/3`. Reopen recomputes all numerical arrays and verifies the
+barrier ancestor hash. Independent SciPy banded propagation at half the
+timestep checks three representative hold paths, endpoint relative phase,
+densities, and the 2×2 transfer. Math3D plays the selected hold's 21 saved
+potential/density pairs in one source-bound QVIS scene. This is a finite 1D
+coherent calculation, with no measured-device claim or decoherence model.
+The playback scrubber uses recorded sample order; the zero-duration hold has
+several distinct saved protocol frames at the same physical time. Exact
+physical times remain in the scene's `physical-times` dataset.
+
 Checks:
 
 ```text
@@ -146,5 +183,6 @@ npm run verify:spatial-double-well-scipy
 npm run verify:spatial-well-barriers-scipy
 npm run verify:spatial-well-dynamics-scipy
 npm run verify:spatial-well-sweep-scipy
+npm run verify:spatial-well-interference-scipy
 npm run test:spatial-double-well-desktop
 ```
