@@ -105,6 +105,38 @@ height changes are comparable while scrubbing.
 Choose the updated Math3D checkout as the handoff target if an older installed
 Math3D does not yet support `frameObjects`.
 
+## Finite-rate passage through the avoided crossing
+
+A sweep run starts from the saved spatial ground state at the negative end of
+one verified barrier study. For each of three fixed durations
+`TΔ₀ = 1, 4, 12`, the detuning changes linearly to the positive end. Here
+`Δ₀` is that barrier's zero-detuning tunnel gap. Midpoint Crank–Nicolson
+propagates the 241-point Dirichlet state, while a midpoint unitary propagates
+the fixed localized-basis 2×2 Hamiltonian under the same schedule. The
+two-state initial condition is the normalized projection of the spatial
+state; its retained weight is reported. Each rate saves 25 complex spatial
+states, densities, half-line probabilities, energies, accumulated work,
+instantaneous low-pair weights, and the 2×2 comparison curve.
+
+The lab plots the finite-time full-grid and two-state half-line probabilities
+together. Population outside the two lowest *instantaneous* spatial levels
+shows when the moving state leaves that pair. The asymptotic Landau–Zener
+exponential is labelled only as a guide; it is not substituted for the
+finite-time 2×2 propagation. The selected frame shows the tilted potential
+and density, and Math3D plays all 25 recorded frames in one verified scene
+with one potential and one density curve per frame. The scene uses a fixed
+density height scale across time and retains raw values in separate datasets.
+
+The saved result records maximum norm error, energy–work residual
+`E(t) − E(0) − W(t)`, change in `P(L)` on halving the internal timestep, and
+change on refining 241 to 481 grid points. Work uses
+`dW = −⟨x⟩ dδ / 3`; energy is not expected to remain constant under this
+drive. Reopening recomputes the scientific arrays and verifies the barrier
+ancestor hash. Independent SciPy banded propagation at half the timestep,
+tridiagonal eigenspaces, and a matrix-exponential two-state calculation
+check representative frames and the energy–work record. This remains a
+finite 1D calculation, without a measured-device claim.
+
 Checks:
 
 ```text
@@ -113,5 +145,6 @@ npm test
 npm run verify:spatial-double-well-scipy
 npm run verify:spatial-well-barriers-scipy
 npm run verify:spatial-well-dynamics-scipy
+npm run verify:spatial-well-sweep-scipy
 npm run test:spatial-double-well-desktop
 ```

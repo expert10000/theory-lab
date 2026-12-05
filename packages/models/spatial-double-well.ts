@@ -76,7 +76,7 @@ function eigenvectors(diagonal: number[], hopping: number, energies: number[], d
   return vectors;
 }
 
-function eigensystem(x: number[], dx: number, detuning: number, stiffness = STIFFNESS) {
+export function spatialWellEigensystem(x: number[], dx: number, detuning: number, stiffness = STIFFNESS) {
   const potential = x.map(value => spatialWellPotential(value, detuning, stiffness));
   const hopping = 1 / (2 * dx * dx);
   const diagonal = potential.slice(1, -1).map(value => 2 * hopping + value);
@@ -84,6 +84,7 @@ function eigensystem(x: number[], dx: number, detuning: number, stiffness = STIF
   const vectors = eigenvectors(diagonal, hopping, energies, dx).map(inner => [0, ...inner, 0]);
   return { potential, hopping, energies, vectors };
 }
+const eigensystem = spatialWellEigensystem;
 
 function spatialState(x: number[], dx: number, potential: number[], hopping: number,
   energy: number, amplitude: number[], leftBasis: number[], rightBasis: number[]): SpatialWellState {

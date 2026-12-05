@@ -14,7 +14,7 @@ const halfLine = (x: number[], density: number[], dx: number) => density.reduce(
   sum + value * dx * (x[i] < 0 ? 1 : x[i] === 0 ? .5 : 0), 0);
 
 /** One Cayley step on the fixed-grid Dirichlet Hamiltonian. */
-function crankNicolsonStep(re: number[], im: number[], diagonal: number[], hopping: number, dt: number) {
+export function crankNicolsonStep(re: number[], im: number[], diagonal: number[], hopping: number, dt: number) {
   const n = diagonal.length, q = dt / 2, off: Complex = [0, -q * hopping];
   const upper: Complex[] = new Array(n), rhs: Complex[] = new Array(n);
   for (let i = 0; i < n; i++) {

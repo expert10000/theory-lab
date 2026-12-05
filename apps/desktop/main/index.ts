@@ -37,6 +37,8 @@ import { SpatialWellBarrierRunStore } from "./spatial-well-barrier-runs";
 import { assertSpatialWellBarrierJob } from "../../../packages/contracts/spatial-well-barriers";
 import { SpatialWellDynamicsRunStore } from "./spatial-well-dynamics-runs";
 import { assertSpatialWellDynamicsRequest } from "../../../packages/contracts/spatial-well-dynamics";
+import { SpatialWellSweepRunStore } from "./spatial-well-sweep-runs";
+import { assertSpatialWellSweepRequest } from "../../../packages/contracts/spatial-well-sweep";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -166,6 +168,7 @@ app.whenReady().then(() => {
   const spatialDoubleWellRuns = new SpatialDoubleWellRunStore(join(app.getPath("userData"), "spatial-double-well-runs"));
   const spatialWellBarrierRuns = new SpatialWellBarrierRunStore(join(app.getPath("userData"), "spatial-well-barrier-runs"));
   const spatialWellDynamicsRuns = new SpatialWellDynamicsRunStore(join(app.getPath("userData"), "spatial-well-dynamics-runs"), spatialWellBarrierRuns);
+  const spatialWellSweepRuns = new SpatialWellSweepRunStore(join(app.getPath("userData"), "spatial-well-sweep-runs"), spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -407,6 +410,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid spatial dynamics run ID");
     return (await spatialWellDynamicsRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-sweep-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellSweepRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellSweepRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-sweep-runs", event => {
+    trusted(event); return spatialWellSweepRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-sweep-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid spatial sweep run ID");
+    return (await spatialWellSweepRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -840,6 +859,36 @@ app.whenReady().then(() => {
       openSpatialPlayback(event, runId, expectedHash, barrierIndex));
   ipcMain.handle("quantum:open-spatial-well-dynamics-playback-in-math3d",
     (event, runId: unknown, expectedHash: unknown) => openSpatialPlayback(event, runId, expectedHash));
+  ipcMain.handle("quantum:open-spatial-well-sweep-playback-in-math3d",
+    async (event, runId: unknown, rateIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(rateIndex) ||
+          (rateIndex as number) < 0 || (rateIndex as number) > 2 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid sweep playback selection or expected source hash");
+      const make = () => spatialWellSweepRuns.playback(runId, rateIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Sweep source changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Sweep source changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Sweep handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Sweep source changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
   const checkedChainQuenchScene = async (runId: unknown, sampleIndex: unknown, expectedHash?: unknown) => {
     if (typeof runId !== "string" || !Number.isInteger(sampleIndex) ||
         (sampleIndex as number) < 0 || (sampleIndex as number) > 60)

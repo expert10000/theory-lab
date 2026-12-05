@@ -22,6 +22,7 @@ import {Chapter51CoupledWellLens} from "./Chapter51CoupledWellLens";
 import {SpatialDoubleWellLab} from "./SpatialDoubleWellLab";
 import {SpatialWellBarrierLab} from "./SpatialWellBarrierLab";
 import {SpatialWellDynamicsLab} from "./SpatialWellDynamicsLab";
+import {SpatialWellSweepLab} from "./SpatialWellSweepLab";
 import {ScientificSelectionPanel} from "./ScientificSelectionPanel";
 import {SelectionReferenceCard} from "./SelectionReferenceCard";
 import {activeSelectionReference,type SelectionSources} from "./selection-reference";
@@ -111,6 +112,7 @@ declare global {
       import("../../../packages/contracts/spatial-double-well").SpatialDoubleWellBridge &
       import("../../../packages/contracts/spatial-well-barriers").SpatialWellBarrierBridge &
       import("../../../packages/contracts/spatial-well-dynamics").SpatialWellDynamicsBridge &
+      import("../../../packages/contracts/spatial-well-sweep").SpatialWellSweepBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
@@ -1108,6 +1110,7 @@ export function App() {
                   <SpatialDoubleWellLab bridge={window.quantum} onOpenScene={viewSpatialWellScene}/>
                   <SpatialWellBarrierLab bridge={window.quantum} onSaved={()=>setSpatialBarrierEpoch(value=>value+1)}/>
                   <SpatialWellDynamicsLab bridge={window.quantum} sourceEpoch={spatialBarrierEpoch}/>
+                  <SpatialWellSweepLab bridge={window.quantum} sourceEpoch={spatialBarrierEpoch}/>
                   {comparison && (
                     <section
                       className="spectrum-comparison"

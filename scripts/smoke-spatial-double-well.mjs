@@ -103,6 +103,31 @@ try {
     assert.equal(imported.mappedObjectIds.length, 50);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const sweep = page.getByTestId("spatial-well-sweep-lab");
+  await sweep.getByTestId("spatial-sweep-run").click();
+  await sweep.getByRole("status").filter({ hasText: "Saved three source-bound finite-rate passages" }).waitFor({ timeout: 30000 });
+  await sweep.getByRole("button", { name: /SWEEP TΔ₀ = 12/ }).click();
+  await sweep.getByRole("slider", { name: "Spatial sweep time frame" }).fill("24");
+  assert.match(await sweep.innerText(), /Energy − E₀ − work/);
+  await sweep.screenshot({ path: "artifacts/spatial-well-sweep.png" });
+  await rm(capture, { force: true });
+  await sweep.getByTestId("spatial-sweep-playback").click();
+  await sweep.getByRole("status").filter({ hasText: "Opened all 25 saved potential and density frames" }).waitFor({ timeout: 15000 });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const sweepLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const sweepDirectory = sweepLaunch.argv[sweepLaunch.argv.indexOf("--quantum-scene") + 1];
+  const sweepScene = JSON.parse(await readFile(join(sweepDirectory, "scene.json"), "utf8"));
+  assert.equal(sweepScene.time.frameObjects.length, 25);
+  assert.equal(sweepScene.time.frameObjects[24].objects.length, 2);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(sweepDirectory);
+    assert.equal(imported.mappedObjectIds.length, 50);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
@@ -118,6 +143,7 @@ try {
   assert.equal(scene.scene.provenance.parameters.sampleIndex, 5);
   for (const id of ["potential", "state-0-density", "state-1-density"])
     assert.ok(scene.scene.objects.some(o => o.id === id));
+  await rm(capture, { force: true });
   await page.getByTestId("open-in-math3d").click();
   await page.getByRole("status").filter({ hasText: "Math3D launched" }).waitFor({ timeout: 15000 });
   for (let attempt = 0; attempt < 50; attempt++) {
