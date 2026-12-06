@@ -3,13 +3,15 @@ import type { SpatialWellInterferenceMapResult } from "../../../packages/contrac
 import type { SpatialWellMultilevelResult, SpatialWellMultilevelSummary } from "../../../packages/contracts/spatial-well-multilevel";
 import { spatialWellMovingBasisRequest, type SpatialWellMovingBasisBridge,
   type SpatialWellMovingBasisResult, type SpatialWellMovingBasisSummary } from "../../../packages/contracts/spatial-well-moving-basis";
+import type { SpatialWellPathwaysBridge } from "../../../packages/contracts/spatial-well-pathways";
+import { SpatialWellPathwaysLab } from "./SpatialWellPathwaysLab";
 
 const fmt = (value: number, digits = 3) => value.toFixed(digits);
 const line = (values: number[], x: (i: number) => number, y: (v: number) => number) =>
   values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${y(value).toFixed(2)}`).join(" ");
 
 export function SpatialWellMovingBasisLab({ bridge, fixed, fixedSummary, map, rateIndex, frameIndex }: {
-  bridge: SpatialWellMovingBasisBridge; fixed: SpatialWellMultilevelResult;
+  bridge: SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge; fixed: SpatialWellMultilevelResult;
   fixedSummary?: SpatialWellMultilevelSummary; map: SpatialWellInterferenceMapResult;
   rateIndex: number; frameIndex: number }) {
   const [runs, setRuns] = useState<SpatialWellMovingBasisSummary[]>([]);
@@ -128,6 +130,8 @@ export function SpatialWellMovingBasisLab({ bridge, fixed, fixedSummary, map, ra
         <span>Basis-sign replay P(L) ≤ {path.maxGaugeLeftDifference.toExponential(2)}</span>
         <span>Maximum |basis coupling| {fmt(path.maxConnectionMagnitude)}</span></div>
       <p className="swd-foot">The moving pair uses instantaneous spatial eigenstates and their derivative coupling; changing basis signs does not change the probabilities. It keeps two modes, so higher-level transitions remain outside this approximation. Math3D plays every other saved frame to stay within the scene dataset bound. Finite 1D calculation; no measured-device claim.</p>
+      <SpatialWellPathwaysLab bridge={bridge} moving={result!} movingSummary={runs.find(item => item.runId === result?.runId)}
+        map={map} rateIndex={rateIndex} frameIndex={frameIndex}/>
     </> : <p className="swd-empty">Save the fixed-basis benchmark above, then calculate its moving low-pair comparison.</p>}
   </section>;
 }

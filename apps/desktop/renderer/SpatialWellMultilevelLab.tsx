@@ -3,6 +3,7 @@ import type { SpatialWellInterferenceMapResult, SpatialWellInterferenceMapSummar
 import { spatialWellMultilevelRequest, type MultilevelSize, type SpatialWellMultilevelBridge,
   type SpatialWellMultilevelResult, type SpatialWellMultilevelSummary } from "../../../packages/contracts/spatial-well-multilevel";
 import type { SpatialWellMovingBasisBridge } from "../../../packages/contracts/spatial-well-moving-basis";
+import type { SpatialWellPathwaysBridge } from "../../../packages/contracts/spatial-well-pathways";
 import { SpatialWellMovingBasisLab } from "./SpatialWellMovingBasisLab";
 
 const fmt = (value: number, digits = 3) => value.toFixed(digits);
@@ -11,7 +12,7 @@ const line = (values: number[], x: (i: number) => number, y: (v: number) => numb
 const colors = { 2: "#efb578", 4: "#b29cf2", 6: "#81c9fa" } as const;
 
 export function SpatialWellMultilevelLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellMultilevelBridge & SpatialWellMovingBasisBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellMultilevelBridge & SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number }) {
   const [runs, setRuns] = useState<SpatialWellMultilevelSummary[]>([]);
   const [result, setResult] = useState<SpatialWellMultilevelResult | null>(null);

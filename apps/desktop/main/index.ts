@@ -47,6 +47,8 @@ import { SpatialWellMultilevelRunStore } from "./spatial-well-multilevel-runs";
 import { assertSpatialWellMultilevelRequest } from "../../../packages/contracts/spatial-well-multilevel";
 import { SpatialWellMovingBasisRunStore } from "./spatial-well-moving-basis-runs";
 import { assertSpatialWellMovingBasisRequest } from "../../../packages/contracts/spatial-well-moving-basis";
+import { SpatialWellPathwaysRunStore } from "./spatial-well-pathways-runs";
+import { assertSpatialWellPathwaysRequest } from "../../../packages/contracts/spatial-well-pathways";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -181,6 +183,7 @@ app.whenReady().then(() => {
   const spatialWellInterferenceMapRuns = new SpatialWellInterferenceMapRunStore(join(app.getPath("userData"), "spatial-well-interference-map-runs"), spatialWellBarrierRuns);
   const spatialWellMultilevelRuns = new SpatialWellMultilevelRunStore(join(app.getPath("userData"), "spatial-well-multilevel-runs"), spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellMovingBasisRuns = new SpatialWellMovingBasisRunStore(join(app.getPath("userData"), "spatial-well-moving-basis-runs"), spatialWellMultilevelRuns, spatialWellInterferenceMapRuns);
+  const spatialWellPathwaysRuns = new SpatialWellPathwaysRunStore(join(app.getPath("userData"), "spatial-well-pathways-runs"), spatialWellMovingBasisRuns, spatialWellMultilevelRuns, spatialWellInterferenceMapRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -502,6 +505,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid moving-basis run ID");
     return (await spatialWellMovingBasisRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-pathways-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellPathwaysRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellPathwaysRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-pathways-runs", event => {
+    trusted(event); return spatialWellPathwaysRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-pathways-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid pathway run ID");
+    return (await spatialWellPathwaysRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -1084,6 +1103,36 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Moving-basis result changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-pathways-in-math3d",
+    async (event, runId: unknown, rateIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(rateIndex) ||
+          (rateIndex as number) < 0 || (rateIndex as number) > 2 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid pathway playback source");
+      const make = () => spatialWellPathwaysRuns.playback(runId, rateIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pathway result changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pathway result changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pathway handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pathway result changed after handoff");
       await launchMath3D(target, directory);
       return directory;
     });

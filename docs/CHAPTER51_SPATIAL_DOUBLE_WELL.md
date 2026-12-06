@@ -270,6 +270,30 @@ model, and `0.609` in the moving low pair. The remaining difference is a
 model error, not a detector or measured-device observation. This remains a
 finite 1D calculation.
 
+## Coherent return pathways
+
+The saved moving-basis benchmark can launch a source-bound accounting of the
+full-grid return. For each of the 27 rate–hold cells, the solver replays the
+complex spatial state and projects it onto the first six zero-detuning fixed
+eigenfunctions from the multilevel benchmark. The left projector in that
+basis yields low-pair and higher-level diagonal terms plus low–low,
+low–higher, and higher–higher coherent cross terms. Their sum is the left
+probability of the projected six-mode wavefunction. A separately saved
+residual is the exact full-grid left probability minus that projected
+quantity; it includes omitted amplitudes and their cross terms and is not
+itself a population.
+
+All 27 final decompositions are saved. The three `π`-hold cells also save
+the decomposition at every one of the map's 21 time samples. The solver
+checks full-grid density replay, direct projection against the projector
+matrix identity, reconstruction, norm, and invariance under fixed-mode sign
+changes. Reopen checks the moving, fixed, and map hashes and recomputes the
+scientific values. The Lab plots signed contributions at the selected time;
+Math3D plays the tilting potential and density beside contribution tracks.
+Mode-relative phases are basis-convention dependent and are omitted when
+either contributing mode has negligible weight. This is a finite 1D
+calculation, without a measured-device claim.
+
 Checks:
 
 ```text
@@ -283,5 +307,6 @@ npm run verify:spatial-well-interference-scipy
 npm run verify:spatial-well-interference-map-scipy
 npm run verify:spatial-well-multilevel-scipy
 npm run verify:spatial-well-moving-basis-scipy
+npx tsx --test tests/spatial-well-pathways.test.ts
 npm run test:spatial-double-well-desktop
 ```

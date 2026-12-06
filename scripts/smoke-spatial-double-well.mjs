@@ -267,6 +267,35 @@ try {
     assert.equal(imported.mappedObjectIds.length, 44);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const pathways = moving.getByTestId("spatial-well-pathways-lab");
+  await pathways.getByTestId("spatial-pathways-run").click({ timeout: 90000, noWaitAfter: true });
+  await pathways.getByRole("status").filter({ hasText: "Saved 27 coherent return decompositions" }).waitFor({ timeout: 90000 });
+  const pathwaySaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellPathwaysRuns();
+    return window.quantum.getSpatialWellPathwaysRun(rows[0].runId);
+  });
+  assert.equal(pathwaySaved.rows.length, 3);
+  assert.ok(pathwaySaved.rows[2].path.maxReconstructionError < 1e-10);
+  await pathways.screenshot({ path: "artifacts/spatial-well-pathways.png" });
+  await rm(capture, { force: true });
+  await pathways.getByRole("button", { name: "Play pathways in Math3D" }).click();
+  await pathways.getByRole("status").filter({ hasText: "verified pathway scene" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const pathwayLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const pathwayDirectory = pathwayLaunch.argv[pathwayLaunch.argv.indexOf("--quantum-scene") + 1];
+  const pathwayScene = JSON.parse(await readFile(join(pathwayDirectory, "scene.json"), "utf8"));
+  assert.equal(pathwayScene.provenance.model, "spatial_well_pathways");
+  assert.equal(pathwayScene.time.frameObjects.length, 11);
+  assert.equal(pathwayScene.time.tracks.length, 5);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(pathwayDirectory);
+    assert.equal(imported.mappedObjectIds.length, 22);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

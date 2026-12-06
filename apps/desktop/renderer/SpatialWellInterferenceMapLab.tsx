@@ -5,6 +5,7 @@ import type { SpatialWellBarrierBridge, SpatialWellBarrierResult,
   SpatialWellBarrierSummary } from "../../../packages/contracts/spatial-well-barriers";
 import type { SpatialWellMultilevelBridge } from "../../../packages/contracts/spatial-well-multilevel";
 import type { SpatialWellMovingBasisBridge } from "../../../packages/contracts/spatial-well-moving-basis";
+import type { SpatialWellPathwaysBridge } from "../../../packages/contracts/spatial-well-pathways";
 import { SpatialWellMultilevelLab } from "./SpatialWellMultilevelLab";
 
 const fmt = (value: number, digits = 3) => value.toFixed(digits);
@@ -14,7 +15,7 @@ const line = (values: number[], x: (index: number) => number, y: (value: number)
 
 export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
   bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge & SpatialWellMultilevelBridge &
-    SpatialWellMovingBasisBridge; sourceEpoch?: number }) {
+    SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge; sourceEpoch?: number }) {
   const [sources, setSources] = useState<SpatialWellBarrierSummary[]>([]);
   const [sourceRun, setSourceRun] = useState<SpatialWellBarrierResult | null>(null);
   const [runs, setRuns] = useState<SpatialWellInterferenceMapSummary[]>([]);
