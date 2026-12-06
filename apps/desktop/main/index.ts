@@ -55,6 +55,8 @@ import { SpatialWellShapedCrossingsRunStore } from "./spatial-well-shaped-crossi
 import { assertSpatialWellShapedCrossingsRequest } from "../../../packages/contracts/spatial-well-shaped-crossings";
 import { SpatialWellPulseSearchRunStore } from "./spatial-well-pulse-search-runs";
 import { assertSpatialWellPulseSearchRequest } from "../../../packages/contracts/spatial-well-pulse-search";
+import { SpatialWellPulseRobustnessRunStore } from "./spatial-well-pulse-robustness-runs";
+import { assertSpatialWellPulseRobustnessRequest } from "../../../packages/contracts/spatial-well-pulse-robustness";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -193,6 +195,7 @@ app.whenReady().then(() => {
   const spatialWellValidityAtlasRuns = new SpatialWellValidityAtlasRunStore(join(app.getPath("userData"), "spatial-well-validity-atlas-runs"), spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellShapedCrossingsRuns = new SpatialWellShapedCrossingsRunStore(join(app.getPath("userData"), "spatial-well-shaped-crossings-runs"), spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellPulseSearchRuns = new SpatialWellPulseSearchRunStore(join(app.getPath("userData"), "spatial-well-pulse-search-runs"), spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellPulseRobustnessRuns = new SpatialWellPulseRobustnessRunStore(join(app.getPath("userData"), "spatial-well-pulse-robustness-runs"), spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -578,6 +581,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid pulse search run ID");
     return (await spatialWellPulseSearchRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-pulse-robustness-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellPulseRobustnessRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellPulseRobustnessRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-pulse-robustness-runs", event => {
+    trusted(event); return spatialWellPulseRobustnessRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-pulse-robustness-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid pulse robustness run ID");
+    return (await spatialWellPulseRobustnessRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -1281,6 +1300,36 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Pulse search result changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-pulse-robustness-in-math3d",
+    async (event, runId: unknown, cellIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(cellIndex) ||
+          (cellIndex as number) < 0 || (cellIndex as number) > 8 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid pulse robustness playback source");
+      const make = () => spatialWellPulseRobustnessRuns.playback(runId, cellIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pulse robustness result changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pulse robustness result changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pulse robustness handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Pulse robustness result changed after handoff");
       await launchMath3D(target, directory);
       return directory;
     });

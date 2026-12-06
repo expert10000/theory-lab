@@ -356,6 +356,29 @@ density. Reopen checks shaped, map, and barrier source hashes and recomputes
 the selected result. This remains open-loop finite 1D control, without a
 calibrated or measured-device claim.
 
+## Bounded sensitivity of the selected pulse
+
+The saved pulse search can launch a nine-cell sensitivity grid with barrier
+offsets `Δa = −0.03, 0, +0.03` and detuning offsets
+`Δδ = −0.15, 0, +0.15`. Each cell reuses the winning shape, passage time,
+and hold time. The physical detuning path is shifted by its declared
+offset and the barrier stiffness is changed by `Δa`. The calculation
+reports two preparation conventions: the original nominal ground state
+held fixed, and a ground state prepared anew for the perturbed starting
+Hamiltonian. This separates initial-state sensitivity from pulse-response
+sensitivity without claiming either is a device noise distribution.
+
+Every cell saves final left probability and population outside its own
+perturbed low pair for both preparations, the fixed-state left-probability
+track, and 21 re-prepared potential and density frames. Both paths check
+norm and driven energy–work balance; the re-prepared path also checks
+halved timestep and a 481-point grid. The center must replay the source
+winner. The Lab heatmap selects a cell, compares both time tracks, and
+shows its density; Math3D plays the selected verified cell. Reopen checks
+the pulse, shaped, map, and barrier hashes and recomputes all values.
+This remains a finite 1D sensitivity calculation, without a calibrated
+uncertainty distribution or measured-device claim.
+
 Checks:
 
 ```text
@@ -373,6 +396,7 @@ npx tsx --test tests/spatial-well-pathways.test.ts
 npx tsx --test tests/spatial-well-validity-atlas.test.ts
 npx tsx --test tests/spatial-well-shaped-crossings.test.ts
 npx tsx --test tests/spatial-well-pulse-search.test.ts
+npx tsx --test tests/spatial-well-pulse-robustness.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run test:spatial-double-well-desktop
 ```

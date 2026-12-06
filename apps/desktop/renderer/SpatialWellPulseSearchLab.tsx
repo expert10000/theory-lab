@@ -3,11 +3,13 @@ import { spatialWellPulseSearchRequest, type SpatialWellPulseSearchBridge,
   type SpatialWellPulseSearchResult, type SpatialWellPulseSearchSummary } from "../../../packages/contracts/spatial-well-pulse-search";
 import type { SpatialWellShapedCrossingsResult,
   SpatialWellShapedCrossingsSummary } from "../../../packages/contracts/spatial-well-shaped-crossings";
+import type { SpatialWellPulseRobustnessBridge } from "../../../packages/contracts/spatial-well-pulse-robustness";
+import { SpatialWellPulseRobustnessLab } from "./SpatialWellPulseRobustnessLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellPulseSearchLab({ bridge, shaped, shapedSummary }: {
-  bridge: SpatialWellPulseSearchBridge; shaped: SpatialWellShapedCrossingsResult;
+  bridge: SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge; shaped: SpatialWellShapedCrossingsResult;
   shapedSummary?: SpatialWellShapedCrossingsSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellPulseSearchSummary[]>([]);
@@ -111,6 +113,8 @@ export function SpatialWellPulseSearchLab({ bridge, shaped, shapedSummary }: {
         <span>241 vs 481 grid P(L) ≤ {verification.fineGridLeftDifference.toExponential(2)}</span>
         <span>Low-pair leakage grid difference ≤ {verification.fineGridOutsideLowPairDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The winner is optimal only within the 81 saved schedules and this declared score. It is an open-loop finite 1D calculation, not calibrated pulse control or a measured-device result.</p>
+      <SpatialWellPulseRobustnessLab bridge={bridge} pulse={result}
+        pulseSummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the shaped-crossing grid above, then rank its candidate pulses.</p>}
   </section>;
 }

@@ -382,6 +382,36 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const robustness = pulseSearch.getByTestId("spatial-well-pulse-robustness-lab");
+  await robustness.getByTestId("spatial-pulse-robustness-run").click({ timeout: 90000, noWaitAfter: true });
+  await robustness.getByRole("status").filter({ hasText: "Saved nine offset cells" }).waitFor({ timeout: 90000 });
+  const robustnessSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellPulseRobustnessRuns();
+    return window.quantum.getSpatialWellPulseRobustnessRun(rows[0].runId);
+  });
+  assert.equal(robustnessSaved.cells.length, 9);
+  assert.ok(robustnessSaved.summary.maxCenterReplayDifference < 1e-9);
+  await robustness.getByRole("slider", { name: "Sensitivity time frame" }).fill("10");
+  await robustness.screenshot({ path: "artifacts/spatial-well-pulse-robustness.png" });
+  await rm(capture, { force: true });
+  await robustness.getByRole("button", { name: "Play selected sensitivity cell in Math3D" }).click();
+  await robustness.getByRole("status").filter({ hasText: "verified sensitivity cell" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const robustLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const robustDirectory = robustLaunch.argv[robustLaunch.argv.indexOf("--quantum-scene") + 1];
+  const robustScene = JSON.parse(await readFile(join(robustDirectory, "scene.json"), "utf8"));
+  assert.equal(robustScene.provenance.model, "spatial_well_pulse_robustness");
+  assert.equal(robustScene.time.frameObjects.length, 21);
+  assert.equal(robustScene.time.tracks.length, 2);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(robustDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
