@@ -3,11 +3,13 @@ import { spatialWellShapedCrossingsRequest, type SpatialWellShapedCrossingsBridg
   type SpatialWellShapedCrossingsResult, type SpatialWellShapedCrossingsSummary } from "../../../packages/contracts/spatial-well-shaped-crossings";
 import type { SpatialWellInterferenceMapResult,
   SpatialWellInterferenceMapSummary } from "../../../packages/contracts/spatial-well-interference-map";
+import type { SpatialWellPulseSearchBridge } from "../../../packages/contracts/spatial-well-pulse-search";
+import { SpatialWellPulseSearchLab } from "./SpatialWellPulseSearchLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellShapedCrossingsLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellShapedCrossingsBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number;
 }) {
   const [runs, setRuns] = useState<SpatialWellShapedCrossingsSummary[]>([]);
@@ -99,6 +101,8 @@ export function SpatialWellShapedCrossingsLab({ bridge, map, mapSummary, rateInd
         <span>Δt vs Δt/2 P(L) ≤ {rate.points[4].diagnostics.maxHalvedStepLeftDifference.toExponential(2)}</span>
         <span>241 vs 481 grid P(L) ≤ {rate.points[4].diagnostics.maxGridLeftDifference.toExponential(2)}</span></div>
       <p className="swd-foot">Cosine and smoothstep profiles have zero slope at passage endpoints; all profiles use the same total duration. The finite-time 2×2 model follows each exact schedule. Energy changes by drive work. Finite 1D calculation; no measured-device claim.</p>
+      <SpatialWellPulseSearchLab bridge={bridge} shaped={result}
+        shapedSummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the rate–hold map above, then calculate its shaped crossings.</p>}
   </section>;
 }

@@ -327,13 +327,34 @@ three established rates. This gives 81 finite-time full-grid and localized
 
 The propagator evaluates the declared detuning profile at each internal
 step boundary, uses their average in its Cayley step, and accumulates drive
-work from the actual detuning increment. Every point checks norm, energy–work balance, halved timestep,
+work from the actual detuning increment. Every point checks norm,
+energy–work balance, halved timestep,
 and 241-versus-481-point grid convergence. For each shape and rate, all 21
 `π`-hold potential and density frames are saved. The Lab overlays three
 return fringes and shows the selected detuning schedule; Math3D plays its
 verified density and potential. Reopen checks the map and barrier hashes
 and recomputes the numerical result. These are control-profile comparisons
 in a finite 1D calculation, without a measured-device claim.
+
+## Bounded discrete pulse search
+
+The saved shaped-crossing grid can launch a deterministic, source-bound
+search over its 81 declared shape–rate–hold schedules. The fixed score is
+`P(x<0) − 0.25 × final population outside the returned low pair`; ties
+choose shorter total duration, then the original candidate order. The
+entire ranked candidate table and winning control are saved. This is a
+finite enumeration, with no claim of an optimum outside the declared grid.
+
+The winner's complex full-grid state is propagated again under its exact
+schedule. Its 21 saved density, left probability, norm, energy, and work samples
+must replay the shaped source endpoint (and its full path when the winner
+has a `π` hold). The winner also checks halved timestep and a 481-point
+grid, including the final outside-low-pair value. The Lab plots all 81
+candidates in return-versus-leakage space, lists the leading schedules,
+and scrubs the winning density. Math3D plays its verified potential and
+density. Reopen checks shaped, map, and barrier source hashes and recomputes
+the selected result. This remains open-loop finite 1D control, without a
+calibrated or measured-device claim.
 
 Checks:
 
@@ -351,5 +372,7 @@ npm run verify:spatial-well-moving-basis-scipy
 npx tsx --test tests/spatial-well-pathways.test.ts
 npx tsx --test tests/spatial-well-validity-atlas.test.ts
 npx tsx --test tests/spatial-well-shaped-crossings.test.ts
+npx tsx --test tests/spatial-well-pulse-search.test.ts
+npm run verify:spatial-well-pulse-search-scipy
 npm run test:spatial-double-well-desktop
 ```

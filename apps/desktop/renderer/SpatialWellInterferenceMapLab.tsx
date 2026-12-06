@@ -8,6 +8,7 @@ import type { SpatialWellMovingBasisBridge } from "../../../packages/contracts/s
 import type { SpatialWellPathwaysBridge } from "../../../packages/contracts/spatial-well-pathways";
 import type { SpatialWellValidityAtlasBridge } from "../../../packages/contracts/spatial-well-validity-atlas";
 import type { SpatialWellShapedCrossingsBridge } from "../../../packages/contracts/spatial-well-shaped-crossings";
+import type { SpatialWellPulseSearchBridge } from "../../../packages/contracts/spatial-well-pulse-search";
 import { SpatialWellMultilevelLab } from "./SpatialWellMultilevelLab";
 import { SpatialWellValidityAtlasLab } from "./SpatialWellValidityAtlasLab";
 import { SpatialWellShapedCrossingsLab } from "./SpatialWellShapedCrossingsLab";
@@ -20,7 +21,7 @@ const line = (values: number[], x: (index: number) => number, y: (value: number)
 export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
   bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge & SpatialWellMultilevelBridge &
     SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge & SpatialWellValidityAtlasBridge &
-    SpatialWellShapedCrossingsBridge; sourceEpoch?: number }) {
+    SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge; sourceEpoch?: number }) {
   const [sources, setSources] = useState<SpatialWellBarrierSummary[]>([]);
   const [sourceRun, setSourceRun] = useState<SpatialWellBarrierResult | null>(null);
   const [runs, setRuns] = useState<SpatialWellInterferenceMapSummary[]>([]);

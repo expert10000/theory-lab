@@ -353,6 +353,35 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const pulseSearch = shaped.getByTestId("spatial-well-pulse-search-lab");
+  await pulseSearch.getByTestId("spatial-pulse-search-run").click({ timeout: 90000, noWaitAfter: true });
+  await pulseSearch.getByRole("status").filter({ hasText: "Saved 81 ranked candidates" }).waitFor({ timeout: 90000 });
+  const pulseSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellPulseSearchRuns();
+    return window.quantum.getSpatialWellPulseSearchRun(rows[0].runId);
+  });
+  assert.equal(pulseSaved.candidates.length, 81);
+  assert.equal(pulseSaved.verification.frames.length, 21);
+  await pulseSearch.getByRole("slider", { name: "Winning pulse time frame" }).fill("10");
+  await pulseSearch.screenshot({ path: "artifacts/spatial-well-pulse-search.png" });
+  await rm(capture, { force: true });
+  await pulseSearch.getByRole("button", { name: "Play winning pulse in Math3D" }).click();
+  await pulseSearch.getByRole("status").filter({ hasText: "verified winning pulse" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const pulseLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const pulseDirectory = pulseLaunch.argv[pulseLaunch.argv.indexOf("--quantum-scene") + 1];
+  const pulseScene = JSON.parse(await readFile(join(pulseDirectory, "scene.json"), "utf8"));
+  assert.equal(pulseScene.provenance.model, "spatial_well_pulse_search");
+  assert.equal(pulseScene.time.frameObjects.length, 21);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(pulseDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
