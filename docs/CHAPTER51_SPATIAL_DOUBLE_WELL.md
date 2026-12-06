@@ -385,6 +385,11 @@ the pulse, shaped, map, and barrier hashes and recomputes all values.
 This remains a finite 1D sensitivity calculation, without a calibrated
 uncertainty distribution or measured-device claim.
 
+An independent SciPy tridiagonal eigensolve and banded time propagator
+replay all nine cells for both initial-state conventions at twice the saved
+substep resolution. It checks all recorded left probabilities, the
+re-prepared spatial densities, final low-pair leakage, and normalization.
+
 Checks:
 
 ```text
@@ -404,5 +409,6 @@ npx tsx --test tests/spatial-well-shaped-crossings.test.ts
 npx tsx --test tests/spatial-well-pulse-search.test.ts
 npx tsx --test tests/spatial-well-pulse-robustness.test.ts
 npm run verify:spatial-well-pulse-search-scipy
+npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop
 ```
