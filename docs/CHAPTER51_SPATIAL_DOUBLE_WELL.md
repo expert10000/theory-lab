@@ -1,6 +1,6 @@
 # Chapter 51 spatial double well
 
-In the desktop app, choose **Two-level → Spectrum** and use the **Chapter 51
+In the desktop app, choose **Models → Two-level → Explore** and use the **Chapter 51
 experiment trail** below the two-state lens to jump to each spatial study.
 The later studies appear after their parent run has been saved. The trail
 keeps the run chain visible and points back to its parent when a study is
