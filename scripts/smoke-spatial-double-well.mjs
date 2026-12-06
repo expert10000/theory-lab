@@ -26,6 +26,11 @@ try {
   page.on("console", message => { if (message.type() === "error") console.error("Spatial smoke console:", message.text()); });
   await page.getByTestId("worker-status").filter({ hasText: "READY" }).waitFor({ timeout: 45000 });
   await page.getByTestId("result-state").filter({ hasText: "COMPUTED" }).waitFor({ timeout: 30000 });
+  const trail = page.getByTestId("chapter51-experiment-trail");
+  await trail.getByRole("button", { name: "Go to Sensitivity" }).click();
+  await trail.getByRole("status").filter({ hasText: "Save the parent Chapter 51 study" }).waitFor();
+  await trail.getByRole("button", { name: "Go to Spatial states" }).click();
+  await trail.getByRole("status").filter({ hasText: "Showing Spatial states" }).waitFor();
   const lab = page.getByTestId("spatial-double-well-lab");
   await lab.waitFor();
   await lab.getByTestId("spatial-well-run").click();

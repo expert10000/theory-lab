@@ -1,5 +1,11 @@
 # Chapter 51 spatial double well
 
+In the desktop app, choose **Two-level → Spectrum** and use the **Chapter 51
+experiment trail** below the two-state lens to jump to each spatial study.
+The later studies appear after their parent run has been saved. The trail
+keeps the run chain visible and points back to its parent when a study is
+not yet available.
+
 This is a finite 1D companion to the Chapter 51 two-state well lens. Volume VIII
 §51.5 introduces the localized-state reduction, §51.13 calls for independent
 grid and box checks, and §51.26 gives the two-state anticrossing. The companion

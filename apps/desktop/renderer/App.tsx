@@ -19,6 +19,7 @@ import type {
 } from "../../../packages/contracts";
 import { Spectrum, format } from "./Spectrum";
 import {Chapter51CoupledWellLens} from "./Chapter51CoupledWellLens";
+import {Chapter51ExperimentTrail} from "./Chapter51ExperimentTrail";
 import {SpatialDoubleWellLab} from "./SpatialDoubleWellLab";
 import {SpatialWellBarrierLab} from "./SpatialWellBarrierLab";
 import {SpatialWellDynamicsLab} from "./SpatialWellDynamicsLab";
@@ -1118,6 +1119,7 @@ export function App() {
                     selectedLevel={currentSelection?.kind==="energy"?currentSelection.level:null}
                     onSelectLevel={level=>chooseSelection({kind:"energy",model:"two_level",runId:result.runId,level})}
                     onOpenScene={()=>viewSavedScene(result.runId)}/>}
+                  <Chapter51ExperimentTrail/>
                   <SpatialDoubleWellLab bridge={window.quantum} onOpenScene={viewSpatialWellScene}/>
                   <SpatialWellBarrierLab bridge={window.quantum} onSaved={()=>setSpatialBarrierEpoch(value=>value+1)}/>
                   <SpatialWellDynamicsLab bridge={window.quantum} sourceEpoch={spatialBarrierEpoch}/>
