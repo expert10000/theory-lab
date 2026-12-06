@@ -324,6 +324,35 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const shaped = rateHoldMap.getByTestId("spatial-well-shaped-crossings-lab");
+  await shaped.getByTestId("spatial-shaped-crossings-run").click({ timeout: 90000, noWaitAfter: true });
+  await shaped.getByRole("status").filter({ hasText: "Saved 81 shaped return comparisons" }).waitFor({ timeout: 120000 });
+  const shapedSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellShapedCrossingsRuns();
+    return window.quantum.getSpatialWellShapedCrossingsRun(rows[0].runId);
+  });
+  assert.deepEqual(shapedSaved.rows.map(row => row.shape), ["linear", "cosine", "smoothstep"]);
+  await shaped.getByRole("button", { name: /cosine/i }).click();
+  await shaped.screenshot({ path: "artifacts/spatial-well-shaped-crossings.png" });
+  await rm(capture, { force: true });
+  await shaped.getByRole("button", { name: "Play shaped passage in Math3D" }).click();
+  await shaped.getByRole("status").filter({ hasText: "verified shaped crossing" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const shapedLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const shapedDirectory = shapedLaunch.argv[shapedLaunch.argv.indexOf("--quantum-scene") + 1];
+  const shapedScene = JSON.parse(await readFile(join(shapedDirectory, "scene.json"), "utf8"));
+  assert.equal(shapedScene.provenance.model, "spatial_well_shaped_crossings");
+  assert.equal(shapedScene.provenance.parameters.shape, "cosine");
+  assert.equal(shapedScene.time.frameObjects.length, 21);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(shapedDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

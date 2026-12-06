@@ -316,6 +316,25 @@ swatches per tile and a selectable return fringe. Math3D plays the selected
 atlas. Error colors describe this bounded calculation only, not a measured
 device or an asymptotic Landau–Zener fit.
 
+## Shaped forward and return passages
+
+At the reference barrier `a=0.30`, a third source-bound study compares
+linear, cosine-eased, and cubic smoothstep detuning passages. Both shaped
+profiles start and end at zero ramp slope; all three retain the same
+detuning endpoints, total passage time, and nine hold-phase guides at the
+three established rates. This gives 81 finite-time full-grid and localized
+2×2 return points. The linear row must replay the earlier saved map.
+
+The propagator evaluates the declared detuning profile at each internal
+step boundary, uses their average in its Cayley step, and accumulates drive
+work from the actual detuning increment. Every point checks norm, energy–work balance, halved timestep,
+and 241-versus-481-point grid convergence. For each shape and rate, all 21
+`π`-hold potential and density frames are saved. The Lab overlays three
+return fringes and shows the selected detuning schedule; Math3D plays its
+verified density and potential. Reopen checks the map and barrier hashes
+and recomputes the numerical result. These are control-profile comparisons
+in a finite 1D calculation, without a measured-device claim.
+
 Checks:
 
 ```text
@@ -331,5 +350,6 @@ npm run verify:spatial-well-multilevel-scipy
 npm run verify:spatial-well-moving-basis-scipy
 npx tsx --test tests/spatial-well-pathways.test.ts
 npx tsx --test tests/spatial-well-validity-atlas.test.ts
+npx tsx --test tests/spatial-well-shaped-crossings.test.ts
 npm run test:spatial-double-well-desktop
 ```

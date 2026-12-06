@@ -121,6 +121,7 @@ declare global {
       import("../../../packages/contracts/spatial-well-moving-basis").SpatialWellMovingBasisBridge &
       import("../../../packages/contracts/spatial-well-pathways").SpatialWellPathwaysBridge &
       import("../../../packages/contracts/spatial-well-validity-atlas").SpatialWellValidityAtlasBridge &
+      import("../../../packages/contracts/spatial-well-shaped-crossings").SpatialWellShapedCrossingsBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &

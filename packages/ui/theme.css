@@ -1215,6 +1215,20 @@ h1 {
 .swatlas-cells { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: 2px; height: 12px; }
 .swatlas-cells i { display: block; min-width: 0; border-radius: 2px; }
 @media(max-width:850px){.swatlas-row{grid-template-columns:1fr}.swatlas-row>strong{padding-top:7px}}
+.swshape-lab { margin: 0 26px 22px; border: 1px solid #6c5e85; border-radius: 9px; background: radial-gradient(circle at 85% 0,rgba(178,156,242,.12),transparent 40%),#111f2c; overflow: hidden; }
+.swshape-lab .swml-head strong { color: #e6d9fc; background: #373149; border-color: #746392; }
+.swshape-lab .swd-controls { padding: 16px 20px; }
+.swshape-lab .swd-frame { padding: 0 20px 14px; }
+.swshape-lab .swd-visuals { padding: 0 20px 16px; }
+.swshape-lab .swd-checks { padding: 0 20px 15px; }
+.swshape-lab .swd-foot { padding: 12px 20px; }
+.swshape-pick { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 0 20px 18px; }
+.swshape-pick button { display: grid; grid-template-columns: 6px 1fr; gap: 2px 9px; min-width: 0; padding: 10px 12px; text-align: left; color: #c9d9db; background: #192b3a; border: 1px solid #4f5f69; border-radius: 7px; }
+.swshape-pick button[aria-pressed=true] { border-color: #b29cf2; background: #2a2a46; }
+.swshape-pick i { grid-row: span 2; border-radius: 3px; }
+.swshape-pick strong { text-transform: capitalize; font-size: 12px; }
+.swshape-pick span { color: #a9bdc6; font: 10px Consolas,monospace; }
+@media(max-width:750px){.swshape-pick{grid-template-columns:1fr}}
 .mint {
   color: #88dfc9;
 }

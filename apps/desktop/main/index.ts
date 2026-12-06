@@ -51,6 +51,8 @@ import { SpatialWellPathwaysRunStore } from "./spatial-well-pathways-runs";
 import { assertSpatialWellPathwaysRequest } from "../../../packages/contracts/spatial-well-pathways";
 import { SpatialWellValidityAtlasRunStore } from "./spatial-well-validity-atlas-runs";
 import { assertSpatialWellValidityAtlasRequest } from "../../../packages/contracts/spatial-well-validity-atlas";
+import { SpatialWellShapedCrossingsRunStore } from "./spatial-well-shaped-crossings-runs";
+import { assertSpatialWellShapedCrossingsRequest } from "../../../packages/contracts/spatial-well-shaped-crossings";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -187,6 +189,7 @@ app.whenReady().then(() => {
   const spatialWellMovingBasisRuns = new SpatialWellMovingBasisRunStore(join(app.getPath("userData"), "spatial-well-moving-basis-runs"), spatialWellMultilevelRuns, spatialWellInterferenceMapRuns);
   const spatialWellPathwaysRuns = new SpatialWellPathwaysRunStore(join(app.getPath("userData"), "spatial-well-pathways-runs"), spatialWellMovingBasisRuns, spatialWellMultilevelRuns, spatialWellInterferenceMapRuns);
   const spatialWellValidityAtlasRuns = new SpatialWellValidityAtlasRunStore(join(app.getPath("userData"), "spatial-well-validity-atlas-runs"), spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellShapedCrossingsRuns = new SpatialWellShapedCrossingsRunStore(join(app.getPath("userData"), "spatial-well-shaped-crossings-runs"), spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -540,6 +543,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid validity atlas run ID");
     return (await spatialWellValidityAtlasRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-shaped-crossings-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellShapedCrossingsRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellShapedCrossingsRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-shaped-crossings-runs", event => {
+    trusted(event); return spatialWellShapedCrossingsRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-shaped-crossings-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid shaped crossing run ID");
+    return (await spatialWellShapedCrossingsRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -1183,6 +1202,37 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Validity atlas result changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-shaped-crossings-in-math3d",
+    async (event, runId: unknown, shapeIndex: unknown, rateIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(shapeIndex) ||
+          (shapeIndex as number) < 0 || (shapeIndex as number) > 2 ||
+          !Number.isInteger(rateIndex) || (rateIndex as number) < 0 || (rateIndex as number) > 2 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid shaped crossing playback source");
+      const make = () => spatialWellShapedCrossingsRuns.playback(runId, shapeIndex as number, rateIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Shaped crossing result changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Shaped crossing result changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Shaped crossing handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Shaped crossing result changed after handoff");
       await launchMath3D(target, directory);
       return directory;
     });
