@@ -1304,13 +1304,15 @@ app.whenReady().then(() => {
       return directory;
     });
   ipcMain.handle("quantum:open-spatial-well-pulse-robustness-in-math3d",
-    async (event, runId: unknown, cellIndex: unknown, expectedHash: unknown) => {
+    async (event, runId: unknown, cellIndex: unknown, expectedHash: unknown, mode: unknown = "single") => {
       trusted(event);
       if (typeof runId !== "string" || !Number.isInteger(cellIndex) ||
           (cellIndex as number) < 0 || (cellIndex as number) > 8 ||
-          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash) ||
+          (mode !== "single" && mode !== "paired"))
         throw new Error("Invalid pulse robustness playback source");
-      const make = () => spatialWellPulseRobustnessRuns.playback(runId, cellIndex as number);
+      const make = () => mode === "paired" ? spatialWellPulseRobustnessRuns.pairedPlayback(runId, cellIndex as number) :
+        spatialWellPulseRobustnessRuns.playback(runId, cellIndex as number);
       const preview = await make();
       if (preview.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Pulse robustness result changed after preview");

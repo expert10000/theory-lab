@@ -390,6 +390,12 @@ replay all nine cells for both initial-state conventions at twice the saved
 substep resolution. It checks all recorded left probabilities, the
 re-prepared spatial densities, final low-pair leakage, and normalization.
 
+For a selected offset cell, **Compare both preparation densities in Math3D**
+replays the nominal preparation from the verified source chain, checks its
+21 left-probability samples against the saved track, and opens both densities
+on separate rows with the same scale. The existing playback still shows the
+tilting potential with the re-prepared density.
+
 Checks:
 
 ```text

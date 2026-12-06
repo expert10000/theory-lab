@@ -39,14 +39,15 @@ export function SpatialWellPulseRobustnessLab({ bridge, pulse, pulseSummary }: {
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
-  async function openMath3D() {
+  async function openMath3D(mode: "single" | "paired") {
     const summary = runs.find(row => row.runId === result?.runId);
     if (!summary) return;
     setBusy(true); setMessage("");
     try {
       const location = await bridge.openSpatialWellPulseRobustnessInMath3D(summary.runId,
-        cellIndex, summary.resultSha256);
-      setMessage(location ? "Opened the verified sensitivity cell in Math3D." : "Math3D launch canceled.");
+        cellIndex, summary.resultSha256, mode);
+      setMessage(location ? mode === "paired" ? "Opened both verified preparation densities in Math3D." :
+        "Opened the verified sensitivity cell in Math3D." : "Math3D launch canceled.");
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
@@ -86,7 +87,8 @@ export function SpatialWellPulseRobustnessLab({ bridge, pulse, pulseSummary }: {
               <span>re-prepared</span><b>{fmt(item.repreparedLeftProbability)}</b>
               <small>fixed {fmt(item.nominalPreparedLeftProbability)}</small></button>;
           })}</div>)}</div>
-      <div className="swd-frame"><button type="button" disabled={busy} onClick={() => void openMath3D()}>Play selected sensitivity cell in Math3D ↗</button>
+      <div className="swd-frame"><button type="button" disabled={busy} onClick={() => void openMath3D("single")}>Play selected sensitivity cell in Math3D ↗</button>
+        <button type="button" disabled={busy} onClick={() => void openMath3D("paired")}>Compare both preparation densities in Math3D ↗</button>
         <span>Δa = {cell.barrierOffset.toFixed(2)} · Δδ = {cell.detuningOffset.toFixed(2)} · frame {frameIndex + 1}/21</span></div>
       <div className="swd-visuals"><div className="swd-chart"><div className="swd-title"><strong>Two preparation choices</strong><span>left probability through time</span></div>
         <div className="swml-legend"><span style={{color:"#79d9c1"}}>● re-prepared ground</span><span style={{color:"#efb578"}}>● fixed nominal ground</span></div>

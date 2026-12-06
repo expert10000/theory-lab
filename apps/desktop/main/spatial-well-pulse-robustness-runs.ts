@@ -3,6 +3,8 @@ import { assertSpatialWellPulseRobustnessRequest, type SpatialWellPulseRobustnes
   type SpatialWellPulseRobustnessResult, type SpatialWellPulseRobustnessSummary } from "../../../packages/contracts/spatial-well-pulse-robustness";
 import { computeSpatialWellPulseRobustness, consistentSpatialWellPulseRobustness } from "../../../packages/models/spatial-well-pulse-robustness";
 import { spatialWellPulseRobustnessScene } from "../../../packages/quantum-scene/spatial-well-pulse-robustness";
+import { spatialWellPulsePreparationPairScene } from "../../../packages/quantum-scene/spatial-well-pulse-preparation-pair";
+import { simulateSpatialWellRoundtrip } from "../../../packages/models/spatial-well-interference";
 import { BoundedStudyRunStore } from "./bounded-study-runs";
 import { SpatialWellPulseSearchRunStore } from "./spatial-well-pulse-search-runs";
 import { SpatialWellShapedCrossingsRunStore } from "./spatial-well-shaped-crossings-runs";
@@ -52,6 +54,27 @@ export class SpatialWellPulseRobustnessRunStore {
   async playback(runId: string, cellIndex: number) {
     const { result, resultSha256 } = await this.get(runId);
     return spatialWellPulseRobustnessScene(result, resultSha256, cellIndex,
+      async bytes => createHash("sha256").update(bytes).digest("hex"));
+  }
+  async pairedPlayback(runId: string, cellIndex: number) {
+    if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex > 8)
+      throw new Error("Invalid paired pulse scene cell");
+    const { result, resultSha256 } = await this.get(runId);
+    const { pulse, shaped, map, barrier } = await this.sourceFor(result.request);
+    const cell = result.cells[cellIndex], winner = pulse.winner,
+      rate = shaped.rows[winner.shapeIndex].rates[winner.rateIndex];
+    const nominal = simulateSpatialWellRoundtrip(map.grid.x, map.grid.dx, cell.stiffness,
+      map.model.startDetuning + cell.detuningOffset, map.model.endDetuning + cell.detuningOffset,
+      barrier.barriers[1].samples[0].states[0].amplitude,
+      rate.passageDuration, rate.points[winner.holdIndex].holdDuration,
+      rate.substepsPerInterval, undefined, undefined, winner.shape);
+    const replayError = Math.max(...nominal.frames.map((frame, i) =>
+      Math.abs(frame.leftProbability - cell.nominalPreparedTrack[i])));
+    if (nominal.frames.length !== 21 || replayError > 1e-9 ||
+        Math.abs(nominal.frames[20].leftProbability - cell.nominalPreparedLeftProbability) > 1e-9)
+      throw new Error("Fixed preparation did not replay the saved sensitivity track");
+    return spatialWellPulsePreparationPairScene(result, resultSha256, cellIndex,
+      nominal.frames.map(frame => frame.density),
       async bytes => createHash("sha256").update(bytes).digest("hex"));
   }
 }

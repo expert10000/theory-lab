@@ -76,7 +76,7 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubl
   runSpatialWellPulseRobustness: request => ipcRenderer.invoke("quantum:spatial-well-pulse-robustness-run", request),
   listSpatialWellPulseRobustnessRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-pulse-robustness-runs"),
   getSpatialWellPulseRobustnessRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-pulse-robustness-run", runId),
-  openSpatialWellPulseRobustnessInMath3D: (runId, cellIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-well-pulse-robustness-in-math3d", runId, cellIndex, expectedResultHash),
+  openSpatialWellPulseRobustnessInMath3D: (runId, cellIndex, expectedResultHash, mode) => ipcRenderer.invoke("quantum:open-spatial-well-pulse-robustness-in-math3d", runId, cellIndex, expectedResultHash, mode),
   runSpatialWellBarriers: job => ipcRenderer.invoke("quantum:spatial-well-barriers-run", job),
   listSpatialWellBarrierRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-barrier-runs"),
   getSpatialWellBarrierRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-barrier-run", runId),

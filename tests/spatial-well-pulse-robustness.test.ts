@@ -55,6 +55,14 @@ test("selected pulse saves a nine-cell offset study with both initial-state conv
     await verifyScenePayload(payload, async bytes => createHash("sha256").update(bytes).digest("hex"));
     assert.equal(payload.scene.time?.frameObjects?.length, 21);
     assert.equal(payload.scene.time?.tracks?.length, 2);
+    const paired = await runs.pairedPlayback(saved.runId, saved.summary.worstCellIndex);
+    await verifyScenePayload(paired, async bytes => createHash("sha256").update(bytes).digest("hex"));
+    assert.equal(paired.scene.provenance.model, "spatial_well_pulse_preparation_pair");
+    assert.equal(paired.scene.time?.frameObjects?.length, 21);
+    assert.equal(paired.scene.time?.frameObjects?.[10].objects.length, 2);
+    assert.equal(paired.scene.time?.tracks?.length, 3);
+    assert.equal(paired.scene.objects.length, 42);
+    await assert.rejects(runs.pairedPlayback(saved.runId, 9), /Invalid paired pulse scene cell/);
     const bundle = await writeSceneBundle(payload, root);
     assert.deepEqual((await readSceneBundle(bundle)).scene.time?.frameObjects, payload.scene.time?.frameObjects);
     const resultFile = join(root, "robustness", saved.runId, "result.json");

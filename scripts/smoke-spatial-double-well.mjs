@@ -417,6 +417,25 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  await rm(capture, { force: true });
+  await robustness.getByRole("button", { name: "Compare both preparation densities in Math3D" }).click();
+  await robustness.getByRole("status").filter({ hasText: "both verified preparation densities" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const pairLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const pairDirectory = pairLaunch.argv[pairLaunch.argv.indexOf("--quantum-scene") + 1];
+  const pairScene = JSON.parse(await readFile(join(pairDirectory, "scene.json"), "utf8"));
+  assert.equal(pairScene.provenance.model, "spatial_well_pulse_preparation_pair");
+  assert.equal(pairScene.time.frameObjects.length, 21);
+  assert.equal(pairScene.time.tracks.length, 3);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(pairDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

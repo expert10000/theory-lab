@@ -41,7 +41,7 @@ export interface SpatialWellPulseRobustnessBridge {
   listSpatialWellPulseRobustnessRuns(): Promise<SpatialWellPulseRobustnessSummary[]>;
   getSpatialWellPulseRobustnessRun(runId: string): Promise<SpatialWellPulseRobustnessResult>;
   openSpatialWellPulseRobustnessInMath3D(runId: string, cellIndex: number,
-    expectedResultHash: string): Promise<string | null>;
+    expectedResultHash: string, mode?: "single" | "paired"): Promise<string | null>;
 }
 export function assertSpatialWellPulseRobustnessRequest(value: unknown): asserts value is SpatialWellPulseRobustnessRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid pulse robustness request");
