@@ -1180,6 +1180,16 @@ h1 {
 .swim-visibility span { display: block; color: #9eb4bd; font-size: 10px; }.swim-visibility strong { display: block; margin: 5px 0; color: #e7f2ef; font: 14px Consolas,monospace; }
 .swim-visibility small { color: #acbec7; font-size: 10px; line-height: 1.4; }
 @media(max-width:1050px){.swim-maps{grid-template-columns:1fr}}@media(max-width:700px){.swim-grid{gap:2px;grid-template-columns:44px repeat(9,minmax(0,1fr))}.swim-grid button{font-size:9px;padding:8px 0}.swim-visibility{grid-template-columns:1fr}}
+.swml-lab { margin: 0 26px 22px; border: 1px solid #536a78; border-radius: 9px; background: radial-gradient(circle at 85% 0,rgba(178,156,242,.12),transparent 40%),#111f2c; overflow: hidden; }
+.swml-head { display: flex; justify-content: space-between; gap: 18px; padding: 18px 20px; border-bottom: 1px solid #415667; }
+.swml-head h3 { margin: 4px 0 6px; color: #e8f2f4; font-size: 18px; }
+.swml-head p:not(.eyebrow) { margin: 0; color: #a9bdc6; font-size: 11px; line-height: 1.5; }
+.swml-head strong { align-self: flex-start; color: #ddd1fb; background: #302a44; border: 1px solid #6f6089; border-radius: 5px; padding: 10px 12px; font: 11px Consolas,monospace; white-space: nowrap; }
+.swml-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 10px 0 0; font: 10px Consolas,monospace; }
+.swml-lab .swd-controls { padding: 16px 20px; }.swml-lab .swd-visuals { padding: 0 20px 16px; }
+.swml-lab .swd-frame { padding: 0 20px 14px; }.swml-lab .swd-checks { padding: 0 20px 15px; }
+.swml-lab .swd-foot { padding: 12px 20px; }
+@media(max-width:750px){.swml-head{flex-direction:column}.swml-head strong{white-space:normal}}
 .mint {
   color: #88dfc9;
 }

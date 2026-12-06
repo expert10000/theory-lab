@@ -56,9 +56,9 @@ function solveShifted(diagonal: number[], hopping: number, shift: number, rhs: n
   return out;
 }
 
-function eigenvectors(diagonal: number[], hopping: number, energies: number[], dx: number) {
+function eigenvectors(diagonal: number[], hopping: number, energies: number[], dx: number, levels = 2) {
   const vectors: number[][] = [], n = diagonal.length;
-  for (let level = 0; level < 2; level++) {
+  for (let level = 0; level < levels; level++) {
     let v = Array.from({ length: n }, (_, i) => Math.sin((level + 1) * Math.PI * (i + 1) / (n + 1)));
     for (let iteration = 0; iteration < 7; iteration++) {
       v = solveShifted(diagonal, hopping, energies[level] + 1e-7, v);
@@ -76,12 +76,14 @@ function eigenvectors(diagonal: number[], hopping: number, energies: number[], d
   return vectors;
 }
 
-export function spatialWellEigensystem(x: number[], dx: number, detuning: number, stiffness = STIFFNESS) {
+export function spatialWellEigensystem(x: number[], dx: number, detuning: number, stiffness = STIFFNESS,
+  levels = 2) {
+  if (!Number.isInteger(levels) || levels < 2 || levels > 6) throw new Error("Invalid bounded eigenlevel count");
   const potential = x.map(value => spatialWellPotential(value, detuning, stiffness));
   const hopping = 1 / (2 * dx * dx);
   const diagonal = potential.slice(1, -1).map(value => 2 * hopping + value);
-  const energies = eigenvalues(diagonal, hopping, 3);
-  const vectors = eigenvectors(diagonal, hopping, energies, dx).map(inner => [0, ...inner, 0]);
+  const energies = eigenvalues(diagonal, hopping, Math.max(3, levels));
+  const vectors = eigenvectors(diagonal, hopping, energies, dx, levels).map(inner => [0, ...inner, 0]);
   return { potential, hopping, energies, vectors };
 }
 const eigensystem = spatialWellEigensystem;

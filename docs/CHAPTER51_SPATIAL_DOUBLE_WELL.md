@@ -206,6 +206,37 @@ as its strict axis and retains exact physical times separately, including
 the repeated timestamps in the zero-duration hold. This remains a finite
 1D calculation, without a measured-device claim.
 
+## Fixed-basis multilevel check
+
+The saved rate–hold map can launch a separate, source-bound multilevel
+benchmark. It builds the first six zero-detuning eigenfunctions on the same
+241-point Dirichlet grid, then projects the spatial Hamiltonian into fixed
+2-, 4-, and 6-level subspaces. Each reduced state starts from the normalized
+projection of the map's negative-detuning ground state and follows the same
+midpoint sweep schedule with unitary Cayley steps. All nine hold times at
+each of the three rates save final left probabilities and absolute errors
+against the full grid. The existing Chapter 51 2×2 prediction remains a
+separate reference; the fixed-basis two-level calculation need not coincide
+with its localized-basis approximation.
+
+For the middle hold phase, `π`, at each rate, the benchmark replays the full
+complex-grid path and saves 21 fixed-basis level populations alongside the
+2/4/6-level paths, hold-phase advances, norms, and initial projection
+weights. The full-grid densities and phase must reproduce the parent map.
+Each reduced path checks norm, halved timestep, and 241-versus-481-point
+grid convergence. Basis orthogonality and eigen residuals are checked before
+propagation. A fresh process verifies both ancestor hashes and recomputes
+the saved values on reopen. Independent SciPy eigenvectors and exact matrix
+exponentials check selected paths and final fringe points.
+
+The lab overlays the return fringes and level populations, and opens a
+verified Math3D scene with the selected rate's potential/density playback
+beside fixed-basis probability curves. Higher fixed-basis weights should
+not be interpreted as instantaneous excited-state populations. Differences
+among truncations diagnose approximation error; they do not uniquely
+assign its physical cause. This is a finite 1D calculation, without a
+measured-device claim.
+
 Checks:
 
 ```text
@@ -217,5 +248,6 @@ npm run verify:spatial-well-dynamics-scipy
 npm run verify:spatial-well-sweep-scipy
 npm run verify:spatial-well-interference-scipy
 npm run verify:spatial-well-interference-map-scipy
+npm run verify:spatial-well-multilevel-scipy
 npm run test:spatial-double-well-desktop
 ```

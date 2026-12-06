@@ -209,6 +209,31 @@ try {
     const imported = await importer.importQuantumSceneBundle(zeroMapDirectory);
     assert.equal(imported.mappedObjectIds.length, 42);
   }
+  const multilevel = rateHoldMap.getByTestId("spatial-well-multilevel-lab");
+  await multilevel.getByTestId("spatial-multilevel-run").click({ timeout: 90000, noWaitAfter: true });
+  await multilevel.getByRole("status").filter({ hasText: "Saved 2/4/6-level fringe comparisons" }).waitFor({ timeout: 90000 });
+  await multilevel.getByRole("combobox", { name: "Multilevel basis size" }).selectOption("4");
+  assert.match(await multilevel.innerText(), /fixed 4/);
+  await multilevel.screenshot({ path: "artifacts/spatial-well-multilevel.png" });
+  await rm(capture, { force: true });
+  await multilevel.getByRole("button", { name: "Open π-hold path in Math3D" }).click();
+  await multilevel.getByRole("status").filter({ hasText: "verified multilevel scene" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const multilevelLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const multilevelDirectory = multilevelLaunch.argv[multilevelLaunch.argv.indexOf("--quantum-scene") + 1];
+  const multilevelScene = JSON.parse(await readFile(join(multilevelDirectory, "scene.json"), "utf8"));
+  assert.equal(multilevelScene.provenance.model, "spatial_well_multilevel");
+  assert.equal(multilevelScene.time.frameObjects.length, 21);
+  assert.ok(multilevelScene.time.tracks.some(track => track.id === "full-grid-levels-2-to-5"));
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(multilevelDirectory);
+    assert.equal(imported.mappedObjectIds.length, 51);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

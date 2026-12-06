@@ -3,6 +3,8 @@ import { spatialWellInterferenceMapRequest, type SpatialWellInterferenceMapBridg
   type SpatialWellInterferenceMapResult, type SpatialWellInterferenceMapSummary } from "../../../packages/contracts/spatial-well-interference-map";
 import type { SpatialWellBarrierBridge, SpatialWellBarrierResult,
   SpatialWellBarrierSummary } from "../../../packages/contracts/spatial-well-barriers";
+import type { SpatialWellMultilevelBridge } from "../../../packages/contracts/spatial-well-multilevel";
+import { SpatialWellMultilevelLab } from "./SpatialWellMultilevelLab";
 
 const fmt = (value: number, digits = 3) => value.toFixed(digits);
 const holdLabels = ["0", "π/4", "π/2", "3π/4", "π", "5π/4", "3π/2", "7π/4", "2π"];
@@ -10,7 +12,7 @@ const line = (values: number[], x: (index: number) => number, y: (value: number)
   values.map((value, i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${y(value).toFixed(2)}`).join(" ");
 
 export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
-  bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge; sourceEpoch?: number }) {
+  bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge & SpatialWellMultilevelBridge; sourceEpoch?: number }) {
   const [sources, setSources] = useState<SpatialWellBarrierSummary[]>([]);
   const [sourceRun, setSourceRun] = useState<SpatialWellBarrierResult | null>(null);
   const [runs, setRuns] = useState<SpatialWellInterferenceMapSummary[]>([]);
@@ -154,6 +156,8 @@ export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
         <span>Δt vs Δt/2 P(L) ≤ {cell.diagnostics.maxTimeStepLeftDifference.toExponential(2)}</span>
         <span>241 vs 481 grid P(L) ≤ {cell.diagnostics.maxGridLeftDifference.toExponential(2)}</span></div>
       <p className="swd-foot">Visibility is (maximum − minimum)/(maximum + minimum) over the nine recorded hold points; it is a sampled contrast, not a continuous fit. The hold phase guide uses the spatial endpoint gap. Final leakage uses the returned negative-detuning pair; peak transit leakage uses the two instantaneous levels at each recorded frame. The 2×2 state starts from the normalized projection of the saved ground state (weight {fmt(result.initialTwoStateWeight)}). Energy changes under the drive, with work integrated along each path. Finite 1D calculation; no measured-device claim.</p>
+      <SpatialWellMultilevelLab bridge={bridge} map={result}
+        mapSummary={runs.find(item => item.runId === result.runId)} rateIndex={rateIndex} frameIndex={frameIndex}/>
     </> : <p className="swd-empty">Save a barrier study above to compare three forward–hold–return rates in one verified map.</p>}
   </section>;
 }

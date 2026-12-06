@@ -1,30 +1,42 @@
 import type { SpatialWellInterferenceMapResult } from "../contracts/spatial-well-interference-map";
+import type { SpatialWellMultilevelResult } from "../contracts/spatial-well-multilevel";
 import { spatialWellPotential } from "../models/spatial-double-well";
 import { SceneBuilder, type SceneDigest } from "./builder";
 import type { QuantumScene } from "./index";
 
 export async function spatialWellInterferenceMapScene(result: SpatialWellInterferenceMapResult,
-  resultSha256: string, rateIndex: number, holdIndex: number, digest: SceneDigest) {
+  resultSha256: string, rateIndex: number, holdIndex: number, digest: SceneDigest,
+  multilevel?: { result: SpatialWellMultilevelResult; resultSha256: string }) {
   if (!Number.isInteger(rateIndex) || rateIndex < 0 || rateIndex >= result.rows.length ||
       !Number.isInteger(holdIndex) || holdIndex < 0 || holdIndex >= result.rows[rateIndex].cells.length)
     throw new Error("Invalid saved rate–hold cell");
   const row = result.rows[rateIndex], cell = row.cells[holdIndex], { x } = result.grid, frames = cell.frames;
+  if (multilevel && (holdIndex !== 4 || multilevel.result.source.mapRunId !== result.runId ||
+      multilevel.result.source.mapResultSha256 !== resultSha256))
+    throw new Error("Multilevel playback source mismatch");
   const scene: QuantumScene = {
-    schema: "quantum-scene/v2", id: `${result.runId}-rate-${rateIndex}-hold-${holdIndex}`,
-    title: `Chapter 51 return map · TΔ₀=${row.factor}, hold ${cell.holdPhaseGuide.toFixed(2)} rad`,
-    provenance: { kind: "numerical-result", runId: result.runId, jobId: result.runId,
-      model: "spatial_well_interference_map", engine: "native", engineVersion: result.provenance.solver,
-      computedAt: result.provenance.computedAt, resultSha256, adapter: "qvis/1",
+    schema: "quantum-scene/v2", id: `${multilevel?.result.runId ?? result.runId}-rate-${rateIndex}-hold-${holdIndex}`,
+    title: `Chapter 51 ${multilevel ? "multilevel check" : "return map"} · TΔ₀=${row.factor}, hold ${cell.holdPhaseGuide.toFixed(2)} rad`,
+    provenance: { kind: "numerical-result", runId: multilevel?.result.runId ?? result.runId,
+      jobId: multilevel?.result.runId ?? result.runId,
+      model: multilevel ? "spatial_well_multilevel" : "spatial_well_interference_map", engine: "native",
+      engineVersion: multilevel?.result.provenance.solver ?? result.provenance.solver,
+      computedAt: multilevel?.result.provenance.computedAt ?? result.provenance.computedAt,
+      resultSha256: multilevel?.resultSha256 ?? resultSha256, adapter: "qvis/1",
       parameters: { stiffness: result.model.stiffness, rateIndex, holdIndex,
         passageDuration: row.passageDuration, holdDuration: cell.holdDuration,
         sourceRunId: result.source.runId, sourceHash: result.source.resultSha256 } },
-    coordinates: { handedness: "right", axes: ["position x", "display row", "scaled display height"],
-      units: ["dimensionless", "schematic", "scaled potential / density"] },
-    camera: { position: [6, -8, 5], target: [0, -.5, 1], up: [0, 0, 1] },
+    coordinates: { handedness: "right",
+      axes: [multilevel ? "position x / scaled recorded sample" : "position x", "display row", "scaled display height"],
+      units: [multilevel ? "dimensionless / sample index" : "dimensionless", "schematic",
+        multilevel ? "scaled potential / density / probability" : "scaled potential / density"] },
+    camera: multilevel ? { position: [10, -13, 11], target: [0, 4, 1.2], up: [0, 0, 1] } :
+      { position: [6, -8, 5], target: [0, -.5, 1], up: [0, 0, 1] },
     datasets: [], objects: [], annotations: [
       { id: "scope", text: "Finite 1D forward–hold–return map, m=ℏ=1, Dirichlet x=±5. No measured-device claim.", position: [0, 0, 3.8] },
       { id: "scale", text: "Playback axis is saved sample order; exact physical times are separate. Potential clipped at 3; one density-height scale.", position: [0, -1, 3.8] },
       { id: "source", text: `Verified map SHA-256 ${resultSha256.slice(0, 20)}…; barrier hash ${result.source.resultSha256.slice(0, 20)}…`, position: [0, -1, -.5] },
+      ...(multilevel ? [{ id: "multilevel", text: "Fixed zero-detuning 2/4/6-level benchmark; tracks show saved probabilities. Finite 1D calculation.", position: [0, 2, 3.8] as [number, number, number] }] : []),
     ]
   };
   const builder = new SceneBuilder(scene, digest), frameIds: string[] = [],
@@ -53,9 +65,36 @@ export async function spatialWellInterferenceMapScene(result: SpatialWellInterfe
     [i, 0, frame.leftProbability]), 3, "recorded sample / display row / probability");
   const projected = await builder.data("two-state-left-track", frames.flatMap((frame, i) =>
     [i, 1, frame.modelLeftProbability]), 3, "recorded sample / display row / probability");
-  scene.time = { axis, unit: "recorded sample", frameIds, frameObjects,
-    tracks: [{ id: "spatial-left-probability", positions: spatial },
-      { id: "two-state-left-probability", positions: projected }],
+  const tracks = [{ id: "spatial-left-probability", positions: spatial },
+    { id: "two-state-left-probability", positions: projected }];
+  if (multilevel) {
+    const path = multilevel.result.rows[rateIndex].path;
+    const colors = ["#efb578", "#b29cf2", "#79d9c1"];
+    const sampleX = (i: number) => -5 + i * 10 / 20;
+    for (const [index, size] of ([2, 4, 6] as const).entries()) {
+      const saved = path.models[size].frames, id = `fixed-${size}-left`;
+      builder.object(id, `Fixed ${size}-level P(L)`, "polyline",
+        await builder.data(`${id}-curve`, saved.flatMap((frame, i) =>
+          [sampleX(i), 2 + index, frame.leftProbability * 3]), 3, "scaled sample / model row / 3× probability"), colors[index]);
+      tracks.push({ id, positions: await builder.data(`${id}-track`, saved.flatMap((frame, i) =>
+        [sampleX(i), 2 + index, frame.leftProbability]), 3, "scaled sample / model row / probability") });
+    }
+    for (let level = 0; level < 6; level++) {
+      const id = `full-grid-level-${level}`;
+      builder.object(id, `Full-grid fixed level ${level} population`, "polyline",
+        await builder.data(`${id}-curve`, path.fullGridFrames.flatMap((frame, i) =>
+          [sampleX(i), 5 + level, frame.fixedLevelWeights[level] * 3]), 3,
+          "scaled sample / level row / 3× probability"), level < 2 ? "#79d9c1" : "#efb578");
+    }
+    for (const [index, label] of ["ground", "first-excited", "levels-2-to-5"].entries()) {
+      const id = `full-grid-${label}`;
+      tracks.push({ id, positions: await builder.data(`${id}-track`, path.fullGridFrames.flatMap((frame, i) =>
+        [sampleX(i), 5 + index, index < 2 ? frame.fixedLevelWeights[index] :
+          frame.fixedLevelWeights.slice(2).reduce((sum, value) => sum + value, 0)]),
+      3, "scaled sample / group row / probability") });
+    }
+  }
+  scene.time = { axis, unit: "recorded sample", frameIds, frameObjects, tracks,
     playback: { startFrame: 0, endFrame: frames.length - 1, loop: false } };
   return builder.finish();
 }

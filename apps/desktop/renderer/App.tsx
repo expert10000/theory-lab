@@ -117,6 +117,7 @@ declare global {
       import("../../../packages/contracts/spatial-well-sweep").SpatialWellSweepBridge &
       import("../../../packages/contracts/spatial-well-interference").SpatialWellInterferenceBridge &
       import("../../../packages/contracts/spatial-well-interference-map").SpatialWellInterferenceMapBridge &
+      import("../../../packages/contracts/spatial-well-multilevel").SpatialWellMultilevelBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
