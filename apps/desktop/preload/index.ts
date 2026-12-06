@@ -9,6 +9,7 @@ import type { SpatialWellSweepBridge } from "../../../packages/contracts/spatial
 import type { SpatialWellInterferenceBridge } from "../../../packages/contracts/spatial-well-interference";
 import type { SpatialWellInterferenceMapBridge } from "../../../packages/contracts/spatial-well-interference-map";
 import type { SpatialWellMultilevelBridge } from "../../../packages/contracts/spatial-well-multilevel";
+import type { SpatialWellMovingBasisBridge } from "../../../packages/contracts/spatial-well-moving-basis";
 import type { BoseChainQuenchBridge } from "../../../packages/contracts/bose-chain-quench";
 import type { BoseChainMeasurementBridge } from "../../../packages/contracts/bose-chain-measurement";
 import type { BoseChainOpenBridge } from "../../../packages/contracts/bose-chain-open";
@@ -27,7 +28,7 @@ import type { LatticePairingBridge } from "../../../packages/contracts/lattice-p
 import type { Ute2TopologyBridge } from "../../../packages/contracts/ute2-topology";
 import type { Ute2EdgeBridge } from "../../../packages/contracts/ute2-edge";
 import type { Ute2SceneBridge } from "../../../packages/quantum-scene/ute2";
-const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubleWellBridge & SpatialWellBarrierBridge & SpatialWellDynamicsBridge & SpatialWellSweepBridge & SpatialWellInterferenceBridge & SpatialWellInterferenceMapBridge & SpatialWellMultilevelBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & PreparationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
+const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubleWellBridge & SpatialWellBarrierBridge & SpatialWellDynamicsBridge & SpatialWellSweepBridge & SpatialWellInterferenceBridge & SpatialWellInterferenceMapBridge & SpatialWellMultilevelBridge & SpatialWellMovingBasisBridge & BoseChainQuenchBridge & BoseChainMeasurementBridge & BoseChainOpenBridge & BoseChainTrajectoryBridge & BoseChainObservationBridge & BoseChainPhotonProxyBridge & BoseChainImageBridge & BoseChainEntanglementBridge & BoseChainBackactionBridge & MonitoredDimerBridge & PreparationBridge & CompanionBridge & LandauBridge & BdGSectorBridge & LatticePairingBridge & Ute2TopologyBridge & Ute2EdgeBridge & Ute2SceneBridge = {
   runSpatialWellDynamics: request => ipcRenderer.invoke("quantum:spatial-well-dynamics-run", request),
   listSpatialWellDynamicsRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-dynamics-runs"),
   getSpatialWellDynamicsRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-dynamics-run", runId),
@@ -47,6 +48,10 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubl
   listSpatialWellMultilevelRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-multilevel-runs"),
   getSpatialWellMultilevelRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-multilevel-run", runId),
   openSpatialWellMultilevelInMath3D: (runId, rateIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-well-multilevel-in-math3d", runId, rateIndex, expectedResultHash),
+  runSpatialWellMovingBasis: request => ipcRenderer.invoke("quantum:spatial-well-moving-basis-run", request),
+  listSpatialWellMovingBasisRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-moving-basis-runs"),
+  getSpatialWellMovingBasisRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-moving-basis-run", runId),
+  openSpatialWellMovingBasisInMath3D: (runId, rateIndex, expectedResultHash) => ipcRenderer.invoke("quantum:open-spatial-well-moving-basis-in-math3d", runId, rateIndex, expectedResultHash),
   runSpatialWellBarriers: job => ipcRenderer.invoke("quantum:spatial-well-barriers-run", job),
   listSpatialWellBarrierRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-barrier-runs"),
   getSpatialWellBarrierRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-barrier-run", runId),

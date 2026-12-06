@@ -237,6 +237,39 @@ among truncations diagnose approximation error; they do not uniquely
 assign its physical cause. This is a finite 1D calculation, without a
 measured-device claim.
 
+## Moving instantaneous low pair
+
+A second source-bound benchmark starts from the verified fixed-basis result
+and follows the two lowest *spatial* eigenstates as detuning changes. It
+aligns eigenvector signs continuously and propagates the two amplitudes
+with the instantaneous energies and the basis connection. For real modes,
+the off-diagonal connection is obtained from the spatial Hamiltonian via
+`A01 = −(dδ/dt)⟨φ0|x|φ1⟩/[3(E1−E0)]`; the effective two-state Hamiltonian
+is `diag(E0,E1) − iA`. The connection reverses sign on the return passage
+and vanishes during the hold. Exact two-state midpoint exponentials keep
+the retained pair normalized. This calculation retains two modes; it does
+not include actual transitions to higher instantaneous states.
+
+All three passage rates and nine saved holds compare final `P(x<0)` and
+hold-phase advances against the full grid, the older localized 2×2 model,
+and the fixed 2/4/6-level benchmark. The `π` hold at each rate saves 21
+moving-pair densities, ground and excited spatial mode densities, mode
+weights, and probabilities. For each of these three paths the benchmark
+checks norm, halved timestep, 241-versus-481-point grid, and artificial
+eigenvector-sign flips. Reopen verifies the fixed, map, and barrier source
+hashes and recomputes all numerical values. Independent SciPy tridiagonal
+eigenvectors and matrix exponentials reproduce all 27 returns, phases,
+and three density paths.
+
+The Lab plots the moving return fringe and changing mode shapes. Math3D
+plays 11 evenly selected frames from each 21-frame saved path, alongside
+the tilting potential, full-grid density, and moving-pair density; this
+respects the QVIS dataset bound. For the `±2` detuning source, the slow
+`π`-hold result is `P(L)=0.594` on the full grid, `0.457` in the old 2×2
+model, and `0.609` in the moving low pair. The remaining difference is a
+model error, not a detector or measured-device observation. This remains a
+finite 1D calculation.
+
 Checks:
 
 ```text
@@ -249,5 +282,6 @@ npm run verify:spatial-well-sweep-scipy
 npm run verify:spatial-well-interference-scipy
 npm run verify:spatial-well-interference-map-scipy
 npm run verify:spatial-well-multilevel-scipy
+npm run verify:spatial-well-moving-basis-scipy
 npm run test:spatial-double-well-desktop
 ```

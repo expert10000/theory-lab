@@ -1190,6 +1190,11 @@ h1 {
 .swml-lab .swd-frame { padding: 0 20px 14px; }.swml-lab .swd-checks { padding: 0 20px 15px; }
 .swml-lab .swd-foot { padding: 12px 20px; }
 @media(max-width:750px){.swml-head{flex-direction:column}.swml-head strong{white-space:normal}}
+.swmb-lab { margin: 0 20px 20px; border: 1px solid #6c6852; border-radius: 8px; background: radial-gradient(circle at 5% 0,rgba(242,213,120,.1),transparent 40%),#121f2b; overflow: hidden; }
+.swmb-lab .swml-head { border-bottom-color: #5a5b52; }.swmb-lab .swml-head strong { color: #f2e4ae; background: #38372c; border-color: #807757; }
+.swmb-lab .swd-controls { padding: 16px 20px; }.swmb-lab .swd-frame { padding: 0 20px 14px; }
+.swmb-lab .swd-visuals { padding: 0 20px 16px; }.swmb-lab .swd-checks { padding: 0 20px 15px; }
+.swmb-lab .swd-foot { padding: 12px 20px; }
 .mint {
   color: #88dfc9;
 }

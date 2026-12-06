@@ -234,6 +234,39 @@ try {
     assert.equal(imported.mappedObjectIds.length, 51);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  await rateHoldMap.getByTestId("rate-hold-cell-2-4").click();
+  await rateHoldMap.getByRole("slider", { name: "Rate–hold cell time frame" }).fill("10");
+  const moving = multilevel.getByTestId("spatial-well-moving-basis-lab");
+  await moving.getByTestId("spatial-moving-basis-run").click({ timeout: 90000, noWaitAfter: true });
+  await moving.getByRole("status").filter({ hasText: "Saved 27 moving-basis comparisons" }).waitFor({ timeout: 90000 });
+  const movingSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellMovingBasisRuns();
+    return window.quantum.getSpatialWellMovingBasisRun(rows[0].runId);
+  });
+  assert.equal(movingSaved.rows.length, 3);
+  assert.ok(movingSaved.rows[2].points[4].movingAbsoluteError <
+    Math.abs(movingSaved.rows[2].points[4].legacyTwoStateLeftProbability -
+      movingSaved.rows[2].points[4].fullGridLeftProbability));
+  await moving.screenshot({ path: "artifacts/spatial-well-moving-basis.png" });
+  await rm(capture, { force: true });
+  await moving.getByRole("button", { name: "Play changing modes in Math3D" }).click();
+  await moving.getByRole("status").filter({ hasText: "verified moving modes in Math3D" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const movingLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const movingDirectory = movingLaunch.argv[movingLaunch.argv.indexOf("--quantum-scene") + 1];
+  const movingScene = JSON.parse(await readFile(join(movingDirectory, "scene.json"), "utf8"));
+  assert.equal(movingScene.provenance.model, "spatial_well_moving_basis");
+  assert.equal(movingScene.time.frameObjects.length, 11);
+  assert.equal(movingScene.time.frameObjects[0].objects.length, 4);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(movingDirectory);
+    assert.equal(imported.mappedObjectIds.length, 44);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { SpatialWellInterferenceMapResult, SpatialWellInterferenceMapSummary } from "../../../packages/contracts/spatial-well-interference-map";
 import { spatialWellMultilevelRequest, type MultilevelSize, type SpatialWellMultilevelBridge,
   type SpatialWellMultilevelResult, type SpatialWellMultilevelSummary } from "../../../packages/contracts/spatial-well-multilevel";
+import type { SpatialWellMovingBasisBridge } from "../../../packages/contracts/spatial-well-moving-basis";
+import { SpatialWellMovingBasisLab } from "./SpatialWellMovingBasisLab";
 
 const fmt = (value: number, digits = 3) => value.toFixed(digits);
 const line = (values: number[], x: (i: number) => number, y: (v: number) => number) =>
@@ -9,7 +11,7 @@ const line = (values: number[], x: (i: number) => number, y: (v: number) => numb
 const colors = { 2: "#efb578", 4: "#b29cf2", 6: "#81c9fa" } as const;
 
 export function SpatialWellMultilevelLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellMultilevelBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellMultilevelBridge & SpatialWellMovingBasisBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number }) {
   const [runs, setRuns] = useState<SpatialWellMultilevelSummary[]>([]);
   const [result, setResult] = useState<SpatialWellMultilevelResult | null>(null);
@@ -123,6 +125,8 @@ export function SpatialWellMultilevelLab({ bridge, map, mapSummary, rateIndex, f
         <span>241 vs 481 grid P(L) ≤ {model.maxGridLeftDifference.toExponential(2)}</span>
         <span>Full-grid replay density ≤ {path.maxDensityReplayDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The basis is fixed at zero detuning. Its higher-level weights are projections onto that basis, not instantaneous excitation probabilities. The full-grid path is recomputed and matched to the saved map; the 2/4/6-level paths use the same drive. This comparison can identify discrepancies but does not assign a unique physical cause. Finite 1D calculation; no measured-device claim.</p>
+      <SpatialWellMovingBasisLab bridge={bridge} fixed={result!} map={map}
+        fixedSummary={runs.find(item => item.runId === result!.runId)} rateIndex={rateIndex} frameIndex={frameIndex}/>
     </> : <p className="swd-empty">Save a rate–hold map, then calculate its bounded multilevel comparison.</p>}
   </section>;
 }
