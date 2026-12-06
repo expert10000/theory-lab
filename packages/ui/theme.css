@@ -1195,6 +1195,26 @@ h1 {
 .swmb-lab .swd-controls { padding: 16px 20px; }.swmb-lab .swd-frame { padding: 0 20px 14px; }
 .swmb-lab .swd-visuals { padding: 0 20px 16px; }.swmb-lab .swd-checks { padding: 0 20px 15px; }
 .swmb-lab .swd-foot { padding: 12px 20px; }
+.swpath-lab { margin: 0 20px 20px; border: 1px solid #47716d; border-radius: 8px; background: radial-gradient(circle at 85% 0,rgba(121,217,193,.1),transparent 42%),#10202b; overflow: hidden; }
+.swpath-lab .swml-head strong { color: #b6f1dc; background: #233d3b; border-color: #4a8578; }
+.swpath-lab .swd-controls,.swatlas-lab .swd-controls { padding: 16px 20px; }
+.swpath-lab .swd-frame,.swatlas-lab .swd-frame { padding: 0 20px 14px; }
+.swpath-lab .swd-chart { margin: 0 20px 15px; }
+.swpath-lab .swd-checks,.swatlas-lab .swd-checks { padding: 0 20px 15px; }
+.swpath-lab .swd-foot,.swatlas-lab .swd-foot { padding: 12px 20px; }
+.swatlas-lab { margin: 0 26px 22px; border: 1px solid #8a674e; border-radius: 9px; background: radial-gradient(circle at 5% 0,rgba(239,181,120,.1),transparent 45%),#111f2c; overflow: hidden; }
+.swatlas-lab .swml-head strong { color: #ffe1b9; background: #41342d; border-color: #8a674e; }
+.swatlas-lab .swd-visuals { padding: 0 20px 16px; }
+.swatlas-map { display: grid; gap: 7px; padding: 0 20px 18px; }
+.swatlas-row { display: grid; grid-template-columns: 76px repeat(3,minmax(0,1fr)); gap: 7px; align-items: stretch; }
+.swatlas-row>strong { display: flex; align-items: center; color: #f0cba5; font: 11px Consolas,monospace; }
+.swatlas-row button { display: grid; gap: 4px; min-width: 0; padding: 9px; text-align: left; border: 1px solid #4f5f69; border-radius: 7px; color: #c9d9db; background: #162b37; }
+.swatlas-row button:hover,.swatlas-row button.selected { border-color: #efb578; background: #27353a; }
+.swatlas-row button span:first-child { font: 11px Consolas,monospace; }
+.swatlas-row button small { color: #a9bdc6; font: 9px Consolas,monospace; }
+.swatlas-cells { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: 2px; height: 12px; }
+.swatlas-cells i { display: block; min-width: 0; border-radius: 2px; }
+@media(max-width:850px){.swatlas-row{grid-template-columns:1fr}.swatlas-row>strong{padding-top:7px}}
 .mint {
   color: #88dfc9;
 }

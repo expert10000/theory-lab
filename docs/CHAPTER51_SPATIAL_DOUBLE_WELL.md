@@ -294,6 +294,28 @@ Mode-relative phases are basis-convention dependent and are omitted when
 either contributing mode has negligible weight. This is a finite 1D
 calculation, without a measured-device claim.
 
+## Barrier–rate validity atlas
+
+The saved reference rate–hold map launches a four-barrier atlas at
+`a = 0.20, 0.30, 0.45, 0.65`. Each barrier uses passage times
+`TΔ₀ = 1, 4, 12` based on its own zero-detuning tunnel gap and the same
+nine hold-phase guides. This yields 108 finite-time full-grid and localized
+2×2 return probabilities, absolute errors, fringe ranges, final population
+outside the returned low pair, and the barrier's third-level separation.
+The `a=0.30` row must replay the earlier saved map exactly.
+
+Every cell checks conditional norm and driven energy–work balance, then
+repeats propagation with a halved step, a 481-point grid, and a wider
+Dirichlet box. The strong-barrier slow passages use additional internal
+steps, up to eight times the reference count at `a=0.65` for a `±3`
+detuning span, because the longer sweep exposed a larger time-discretization
+error at the original setting. Each barrier–rate pair saves all 21 potential and density
+frames for the `π` hold. The Lab displays a 4×3 atlas with nine hold-error
+swatches per tile and a selectable return fringe. Math3D plays the selected
+`π`-hold path; reopen verifies map and barrier hashes and recomputes the
+atlas. Error colors describe this bounded calculation only, not a measured
+device or an asymptotic Landau–Zener fit.
+
 Checks:
 
 ```text
@@ -308,5 +330,6 @@ npm run verify:spatial-well-interference-map-scipy
 npm run verify:spatial-well-multilevel-scipy
 npm run verify:spatial-well-moving-basis-scipy
 npx tsx --test tests/spatial-well-pathways.test.ts
+npx tsx --test tests/spatial-well-validity-atlas.test.ts
 npm run test:spatial-double-well-desktop
 ```

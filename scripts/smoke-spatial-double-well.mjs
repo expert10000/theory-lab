@@ -296,10 +296,39 @@ try {
     assert.equal(imported.mappedObjectIds.length, 22);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const validityAtlas = rateHoldMap.getByTestId("spatial-well-validity-atlas-lab");
+  await validityAtlas.getByTestId("spatial-validity-atlas-run").click({ timeout: 90000, noWaitAfter: true });
+  await validityAtlas.getByRole("status").filter({ hasText: "Saved 108 barrier–rate–hold comparisons" }).waitFor({ timeout: 180000 });
+  const atlasSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellValidityAtlasRuns();
+    return window.quantum.getSpatialWellValidityAtlasRun(rows[0].runId);
+  });
+  assert.equal(atlasSaved.rows.length, 4);
+  assert.equal(atlasSaved.rows[3].rates[2].points.length, 9);
+  await validityAtlas.screenshot({ path: "artifacts/spatial-well-validity-atlas.png" });
+  await rm(capture, { force: true });
+  await validityAtlas.getByRole("button", { name: "Play selected π hold in Math3D" }).click();
+  await validityAtlas.getByRole("status").filter({ hasText: "verified atlas scene" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const atlasLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const atlasDirectory = atlasLaunch.argv[atlasLaunch.argv.indexOf("--quantum-scene") + 1];
+  const atlasScene = JSON.parse(await readFile(join(atlasDirectory, "scene.json"), "utf8"));
+  assert.equal(atlasScene.provenance.model, "spatial_well_validity_atlas");
+  assert.equal(atlasScene.time.frameObjects.length, 21);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(atlasDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
   const sampleSlider = sceneControls.getByRole("slider", { name: "Spatial well scene sample" });
+  await sampleSlider.fill("5");
   assert.equal(await sampleSlider.inputValue(), "5");
   await sceneControls.getByRole("button", { name: "Next sample →" }).click();
   assert.equal(await sampleSlider.inputValue(), "6");
