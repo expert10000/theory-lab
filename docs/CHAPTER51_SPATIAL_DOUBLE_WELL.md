@@ -488,6 +488,23 @@ potential/density scene in Math3D. The Lab plots duration against fidelity
 with family color, `P(x<0)` marker size, leakage opacity, and nondominated
 outlines. The result remains a finite 1D calculation.
 
+## Six-pulse offset challenge
+
+The atlas's six nominally selected controls are evaluated on the earlier
+`3 × 3` barrier–detuning offsets. Every cell runs both a fixed nominal
+ground-state start and a ground state re-prepared for the perturbed
+Hamiltonian. Passage times, flat-hold times, and connector times stay fixed;
+the detuning schedule shifts with the detuning offset. Each candidate saves
+all 18 fidelity, `P(x<0)`, and low-pair-leakage outcomes, with the worst and
+unweighted nine-cell mean fidelity reported separately for each preparation.
+
+For each candidate, the worst re-prepared cell saves a 21- or 25-frame
+spatial density path. It checks halved timestep and 481-point-grid changes
+in `P(x<0)` and target fidelity before Math3D playback. All 108 paths check
+norm and energy–work balance, and the zero-offset cell must replay its atlas
+source. Reopen checks the atlas and ancestor source hashes. These nine cells
+are a finite parameter set, not a noise distribution or calibrated device.
+
 Checks:
 
 ```text
@@ -511,6 +528,7 @@ npx tsx --test tests/spatial-well-return-phase.test.ts
 npx tsx --test tests/spatial-well-asymmetric-return.test.ts
 npx tsx --test tests/spatial-well-hold-detuning.test.ts
 npx tsx --test tests/spatial-well-control-atlas.test.ts
+npx tsx --test tests/spatial-well-shortlist-robustness.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop

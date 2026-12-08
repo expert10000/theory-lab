@@ -3,11 +3,13 @@ import { spatialWellControlAtlasRequest, type AtlasFamily, type SpatialWellContr
   type SpatialWellControlAtlasResult, type SpatialWellControlAtlasSummary } from "../../../packages/contracts/spatial-well-control-atlas";
 import type { SpatialWellHoldDetuningResult,
   SpatialWellHoldDetuningSummary } from "../../../packages/contracts/spatial-well-hold-detuning";
+import type { SpatialWellShortlistRobustnessBridge } from "../../../packages/contracts/spatial-well-shortlist-robustness";
+import { SpatialWellShortlistRobustnessLab } from "./SpatialWellShortlistRobustnessLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors: Record<AtlasFamily, string> = { shaped: "#79d9c1", asymmetric: "#efb578", "hold-detuning": "#b29cf2" };
 export function SpatialWellControlAtlasLab({ bridge, hold, holdSummary }: {
-  bridge: SpatialWellControlAtlasBridge; hold: SpatialWellHoldDetuningResult;
+  bridge: SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge; hold: SpatialWellHoldDetuningResult;
   holdSummary?: SpatialWellHoldDetuningSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellControlAtlasSummary[]>([]);
@@ -114,6 +116,8 @@ export function SpatialWellControlAtlasLab({ bridge, hold, holdSummary }: {
         </button>;
       })}</div></div>
       <p className="swd-foot">The atlas reads three verified source runs and replays a chosen schedule before Math3D export. Nondominance uses fidelity and P(L) upward, leakage and duration downward, with earlier-index tie breaking. The six controls are selected from nominal results only, before offset tests. Finite 1D calculation.</p>
+      <SpatialWellShortlistRobustnessLab bridge={bridge} atlas={result}
+        atlasSummary={runs.find(row => row.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the hold-detuning study above, then build the source-bound atlas.</p>}
   </section>;
 }

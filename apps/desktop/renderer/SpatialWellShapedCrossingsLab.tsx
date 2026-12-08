@@ -10,12 +10,13 @@ import type { SpatialWellReturnPhaseBridge } from "../../../packages/contracts/s
 import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contracts/spatial-well-asymmetric-return";
 import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
 import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
+import type { SpatialWellShortlistRobustnessBridge } from "../../../packages/contracts/spatial-well-shortlist-robustness";
 import { SpatialWellPulseSearchLab } from "./SpatialWellPulseSearchLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellShapedCrossingsLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number;
 }) {
   const [runs, setRuns] = useState<SpatialWellShapedCrossingsSummary[]>([]);

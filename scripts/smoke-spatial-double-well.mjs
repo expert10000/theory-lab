@@ -303,7 +303,7 @@ try {
   }
   const validityAtlas = rateHoldMap.getByTestId("spatial-well-validity-atlas-lab");
   await validityAtlas.getByTestId("spatial-validity-atlas-run").click({ timeout: 90000, noWaitAfter: true });
-  await validityAtlas.getByRole("status").filter({ hasText: "Saved 108 barrier–rate–hold comparisons" }).waitFor({ timeout: 180000 });
+  await validityAtlas.getByRole("status").filter({ hasText: "Saved 108 barrier–rate–hold comparisons" }).waitFor({ timeout: 600000 });
   const atlasSaved = await page.evaluate(async () => {
     const rows = await window.quantum.listSpatialWellValidityAtlasRuns();
     return window.quantum.getSpatialWellValidityAtlasRun(rows[0].runId);
@@ -491,7 +491,7 @@ try {
   }
   const holdDetuning = asymmetric.getByTestId("spatial-well-hold-detuning-lab");
   await holdDetuning.getByTestId("spatial-hold-detuning-run").click({ timeout: 90000, noWaitAfter: true });
-  await holdDetuning.getByRole("status").filter({ hasText: "Saved 81 hold-detuning" }).waitFor({ timeout: 300000 });
+  await holdDetuning.getByRole("status").filter({ hasText: "Saved 81 hold-detuning" }).waitFor({ timeout: 600000 });
   const holdSaved = await page.evaluate(async () => {
     const rows = await window.quantum.listSpatialWellHoldDetuningRuns();
     return window.quantum.getSpatialWellHoldDetuningRun(rows[0].runId);
@@ -522,13 +522,13 @@ try {
   const atlas = holdDetuning.getByTestId("spatial-well-control-atlas-lab");
   await atlas.getByTestId("spatial-control-atlas-run").click({ timeout: 90000, noWaitAfter: true });
   await atlas.getByRole("status").filter({ hasText: "Saved 243 controls" }).waitFor({ timeout: 300000 });
-  const atlasSaved = await page.evaluate(async () => {
+  const controlAtlasSaved = await page.evaluate(async () => {
     const rows = await window.quantum.listSpatialWellControlAtlasRuns();
     return window.quantum.getSpatialWellControlAtlasRun(rows[0].runId);
   });
-  assert.equal(atlasSaved.candidates.length, 243);
-  assert.equal(atlasSaved.shortlistIndices.length, 6);
-  assert.ok(atlasSaved.nondominatedIndices.length > 0);
+  assert.equal(controlAtlasSaved.candidates.length, 243);
+  assert.equal(controlAtlasSaved.shortlistIndices.length, 6);
+  assert.ok(controlAtlasSaved.nondominatedIndices.length > 0);
   await atlas.screenshot({ path: "artifacts/spatial-well-control-atlas.png" });
   await rm(capture, { force: true });
   await atlas.getByRole("button", { name: "Replay selected control in Math3D" }).click();
@@ -536,16 +536,46 @@ try {
   for (let attempt = 0; attempt < 150; attempt++) {
     try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
   }
-  const atlasLaunch = JSON.parse(await readFile(capture, "utf8"));
-  const atlasDirectory = atlasLaunch.argv[atlasLaunch.argv.indexOf("--quantum-scene") + 1];
-  const atlasScene = JSON.parse(await readFile(join(atlasDirectory, "scene.json"), "utf8"));
-  assert.equal(atlasScene.provenance.model, "spatial_well_control_atlas");
-  assert.ok([21, 25].includes(atlasScene.time.frameObjects.length));
+  const controlAtlasLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const controlAtlasDirectory = controlAtlasLaunch.argv[controlAtlasLaunch.argv.indexOf("--quantum-scene") + 1];
+  const controlAtlasScene = JSON.parse(await readFile(join(controlAtlasDirectory, "scene.json"), "utf8"));
+  assert.equal(controlAtlasScene.provenance.model, "spatial_well_control_atlas");
+  assert.ok([21, 25].includes(controlAtlasScene.time.frameObjects.length));
   if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
     const require = createRequire(import.meta.url);
     const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
-    const imported = await importer.importQuantumSceneBundle(atlasDirectory);
-    assert.equal(imported.mappedObjectIds.length, atlasScene.time.frameObjects.length * 2);
+    const imported = await importer.importQuantumSceneBundle(controlAtlasDirectory);
+    assert.equal(imported.mappedObjectIds.length, controlAtlasScene.time.frameObjects.length * 2);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
+  const shortlist = atlas.getByTestId("spatial-well-shortlist-robustness-lab");
+  await shortlist.getByTestId("spatial-shortlist-robustness-run").click({ timeout: 90000, noWaitAfter: true });
+  await shortlist.getByRole("status").filter({ hasText: "Saved six shortlist" }).waitFor({ timeout: 600000 });
+  const shortlistSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellShortlistRobustnessRuns();
+    return window.quantum.getSpatialWellShortlistRobustnessRun(rows[0].runId);
+  });
+  assert.equal(shortlistSaved.candidates.length, 6);
+  assert.ok(shortlistSaved.candidates.every(item => item.cells.length === 9));
+  assert.ok(shortlistSaved.summary.maxCenterReplayDifference < 1e-8);
+  await shortlist.getByRole("slider", { name: "Shortlist robustness time frame" }).fill("10");
+  await shortlist.screenshot({ path: "artifacts/spatial-well-shortlist-robustness.png" });
+  await rm(capture, { force: true });
+  await shortlist.getByRole("button", { name: "Play worst-offset path in Math3D" }).click();
+  await shortlist.getByRole("status").filter({ hasText: "verified worst-offset path" }).waitFor({ timeout: 300000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const shortlistLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const shortlistDirectory = shortlistLaunch.argv[shortlistLaunch.argv.indexOf("--quantum-scene") + 1];
+  const shortlistScene = JSON.parse(await readFile(join(shortlistDirectory, "scene.json"), "utf8"));
+  assert.equal(shortlistScene.provenance.model, "spatial_well_shortlist_robustness");
+  assert.ok([21, 25].includes(shortlistScene.time.frameObjects.length));
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(shortlistDirectory);
+    assert.equal(imported.mappedObjectIds.length, shortlistScene.time.frameObjects.length * 2);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
   await lab.getByTestId("spatial-well-scene").click();

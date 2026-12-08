@@ -1317,6 +1317,8 @@ h1 {
 .swshort-grid>div { display: grid; gap: 5px; padding: 9px; border: 1px solid #5b615f; border-radius: 6px; background: #273336; }
 .swshort-grid small { color: #b6c8cb; }
 .swshort-grid strong { font: 13px Consolas,monospace; color: #e4eced; }
+.swshort-grid .swshort-reprepared { color: #79d9c1; }
+.swshort-grid .swshort-fixed { color: #efb578; }
 .swshort-bar { height: 5px; background: #18262b; border-radius: 4px; overflow: hidden; }
 .swshort-bar i { display: block; height: 100%; }
 @media (max-width: 700px) { .swshort-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }

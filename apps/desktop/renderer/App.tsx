@@ -130,6 +130,7 @@ declare global {
       import("../../../packages/contracts/spatial-well-asymmetric-return").SpatialWellAsymmetricReturnBridge &
       import("../../../packages/contracts/spatial-well-hold-detuning").SpatialWellHoldDetuningBridge &
       import("../../../packages/contracts/spatial-well-control-atlas").SpatialWellControlAtlasBridge &
+      import("../../../packages/contracts/spatial-well-shortlist-robustness").SpatialWellShortlistRobustnessBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
