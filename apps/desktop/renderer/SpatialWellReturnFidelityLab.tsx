@@ -3,11 +3,13 @@ import { spatialWellReturnFidelityRequest, type SpatialWellReturnFidelityBridge,
   type SpatialWellReturnFidelityResult, type SpatialWellReturnFidelitySummary } from "../../../packages/contracts/spatial-well-return-fidelity";
 import type { SpatialWellPulseRobustnessResult,
   SpatialWellPulseRobustnessSummary } from "../../../packages/contracts/spatial-well-pulse-robustness";
+import type { SpatialWellReturnPhaseBridge } from "../../../packages/contracts/spatial-well-return-phase";
+import { SpatialWellReturnPhaseLab } from "./SpatialWellReturnPhaseLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellReturnFidelityLab({ bridge, robustness, robustnessSummary }: {
-  bridge: SpatialWellReturnFidelityBridge; robustness: SpatialWellPulseRobustnessResult;
+  bridge: SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge; robustness: SpatialWellPulseRobustnessResult;
   robustnessSummary?: SpatialWellPulseRobustnessSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellReturnFidelitySummary[]>([]);
@@ -92,6 +94,8 @@ export function SpatialWellReturnFidelityLab({ bridge, robustness, robustnessSum
         <span>Norm ≤ {result.summary.maxNormError.toExponential(2)}</span>
         <span>Energy–work ≤ {result.summary.maxWorkResidual.toExponential(2)}</span></div>
       <p className="swd-foot">F = |〈initial state|final state〉|² is global-phase invariant. The re-prepared target is each perturbed ground state; the fixed target is the original nominal ground state. This is a finite 1D calculation, not measured return fidelity.</p>
+      <SpatialWellReturnPhaseLab bridge={bridge} fidelity={result}
+        fidelitySummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the sensitivity study above, then calculate coherent return.</p>}
   </section>;
 }

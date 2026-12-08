@@ -59,6 +59,8 @@ import { SpatialWellPulseRobustnessRunStore } from "./spatial-well-pulse-robustn
 import { assertSpatialWellPulseRobustnessRequest } from "../../../packages/contracts/spatial-well-pulse-robustness";
 import { SpatialWellReturnFidelityRunStore } from "./spatial-well-return-fidelity-runs";
 import { assertSpatialWellReturnFidelityRequest } from "../../../packages/contracts/spatial-well-return-fidelity";
+import { SpatialWellReturnPhaseRunStore } from "./spatial-well-return-phase-runs";
+import { assertSpatialWellReturnPhaseRequest } from "../../../packages/contracts/spatial-well-return-phase";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -199,6 +201,7 @@ app.whenReady().then(() => {
   const spatialWellPulseSearchRuns = new SpatialWellPulseSearchRunStore(join(app.getPath("userData"), "spatial-well-pulse-search-runs"), spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellPulseRobustnessRuns = new SpatialWellPulseRobustnessRunStore(join(app.getPath("userData"), "spatial-well-pulse-robustness-runs"), spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellReturnFidelityRuns = new SpatialWellReturnFidelityRunStore(join(app.getPath("userData"), "spatial-well-return-fidelity-runs"), spatialWellPulseRobustnessRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellReturnPhaseRuns = new SpatialWellReturnPhaseRunStore(join(app.getPath("userData"), "spatial-well-return-phase-runs"), spatialWellReturnFidelityRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -616,6 +619,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid return fidelity run ID");
     return (await spatialWellReturnFidelityRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-return-phase-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellReturnPhaseRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellReturnPhaseRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-return-phase-runs", event => {
+    trusted(event); return spatialWellReturnPhaseRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-return-phase-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid return phase run ID");
+    return (await spatialWellReturnPhaseRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);

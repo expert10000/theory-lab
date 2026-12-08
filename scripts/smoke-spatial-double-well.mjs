@@ -448,6 +448,17 @@ try {
   assert.ok(fidelitySaved.summary.maxSourceReplayDifference < 1e-9);
   await fidelity.getByRole("button", { name: "Select highest-fidelity control" }).click();
   await fidelity.screenshot({ path: "artifacts/spatial-well-return-fidelity.png" });
+  const phase = fidelity.getByTestId("spatial-well-return-phase-lab");
+  await phase.getByTestId("spatial-return-phase-run").click({ timeout: 90000, noWaitAfter: true });
+  await phase.getByRole("status").filter({ hasText: "Saved three phase-resolved" }).waitFor({ timeout: 120000 });
+  const phaseSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellReturnPhaseRuns();
+    return window.quantum.getSpatialWellReturnPhaseRun(rows[0].runId);
+  });
+  assert.equal(phaseSaved.paths.length, 3);
+  assert.ok(phaseSaved.diagnostics.maxProjectedIdentityError < 1e-9);
+  await phase.getByRole("slider", { name: "Return phase time frame" }).fill("10");
+  await phase.screenshot({ path: "artifacts/spatial-well-return-phase.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

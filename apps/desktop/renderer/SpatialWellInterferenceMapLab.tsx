@@ -11,6 +11,7 @@ import type { SpatialWellShapedCrossingsBridge } from "../../../packages/contrac
 import type { SpatialWellPulseSearchBridge } from "../../../packages/contracts/spatial-well-pulse-search";
 import type { SpatialWellPulseRobustnessBridge } from "../../../packages/contracts/spatial-well-pulse-robustness";
 import type { SpatialWellReturnFidelityBridge } from "../../../packages/contracts/spatial-well-return-fidelity";
+import type { SpatialWellReturnPhaseBridge } from "../../../packages/contracts/spatial-well-return-phase";
 import { SpatialWellMultilevelLab } from "./SpatialWellMultilevelLab";
 import { SpatialWellValidityAtlasLab } from "./SpatialWellValidityAtlasLab";
 import { SpatialWellShapedCrossingsLab } from "./SpatialWellShapedCrossingsLab";
@@ -23,7 +24,7 @@ const line = (values: number[], x: (index: number) => number, y: (value: number)
 export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
   bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge & SpatialWellMultilevelBridge &
     SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge & SpatialWellValidityAtlasBridge &
-    SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge; sourceEpoch?: number }) {
+    SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge; sourceEpoch?: number }) {
   const [sources, setSources] = useState<SpatialWellBarrierSummary[]>([]);
   const [sourceRun, setSourceRun] = useState<SpatialWellBarrierResult | null>(null);
   const [runs, setRuns] = useState<SpatialWellInterferenceMapSummary[]>([]);

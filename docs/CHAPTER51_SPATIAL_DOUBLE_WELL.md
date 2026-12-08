@@ -413,6 +413,24 @@ hashes are checked on reopen. The Lab scatter plot shows that a large
 `P(x<0)` does not by itself establish coherent return to the initial state.
 This remains a finite 1D calculation, not measured fidelity.
 
+## Phase-resolved return pathways
+
+The coherent-fidelity run can launch a separate three-path projection:
+the earlier pulse-search winner, the highest-fidelity control, and a
+distinct control with a large `|P(x<0)−F|` gap. Each saves 21 full-grid
+density frames and coefficients in the lowest two eigenstates of the
+*returned* Hamiltonian. The half-line projector yields a diagonal
+low-pair term and a signed interference term. Their sum is checked against
+the half-line probability of the reconstructed low-pair wavefunction.
+The remaining full-grid difference includes higher-mode cross terms and
+is not itself a population.
+
+Ground and excited weights, outside-low-pair weight, and a sign-invariant
+interference-product phase accompany each frame. The phase is undefined
+when either participating weight is negligible. Reopen checks every
+ancestor hash and recomputes the paths. Norm, energy–work, source replay,
+projector identity, and eigenvector-sign invariance gate the saved result.
+
 Checks:
 
 ```text
@@ -432,6 +450,7 @@ npx tsx --test tests/spatial-well-shaped-crossings.test.ts
 npx tsx --test tests/spatial-well-pulse-search.test.ts
 npx tsx --test tests/spatial-well-pulse-robustness.test.ts
 npx tsx --test tests/spatial-well-return-fidelity.test.ts
+npx tsx --test tests/spatial-well-return-phase.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop

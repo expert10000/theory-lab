@@ -10,6 +10,7 @@ const steps = [
   { label: "Pulse search", selector: '[data-testid="spatial-well-pulse-search-lab"]' },
   { label: "Sensitivity", selector: '[data-testid="spatial-well-pulse-robustness-lab"]' },
   { label: "Return fidelity", selector: '[data-testid="spatial-well-return-fidelity-lab"]' },
+  { label: "Return phase", selector: '[data-testid="spatial-well-return-phase-lab"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {
