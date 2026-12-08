@@ -5,8 +5,8 @@ import { SpatialWellShortlistRobustnessRunStore } from "../../apps/desktop/main/
 import { SpatialWellTimingSensitivityRunStore } from "../../apps/desktop/main/spatial-well-timing-sensitivity-runs";
 import { makeSpatialWellAtlasFixture } from "./spatial-well-atlas-fixture";
 
-export async function makeSpatialWellTimingFixture(root: string) {
-  const source = await makeSpatialWellAtlasFixture(root);
+export async function makeSpatialWellTimingFixture(root: string, maxDetuning = 2) {
+  const source = await makeSpatialWellAtlasFixture(root, maxDetuning);
   const shortlists = new SpatialWellShortlistRobustnessRunStore(join(root, "shortlist"),
     source.atlases, source.pulses, source.shapes, source.maps, source.barriers);
   const shortlist = await shortlists.run(spatialWellShortlistRobustnessRequest(source.atlas.runId,

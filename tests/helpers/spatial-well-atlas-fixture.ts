@@ -11,8 +11,8 @@ import { SpatialWellHoldDetuningRunStore } from "../../apps/desktop/main/spatial
 import { SpatialWellControlAtlasRunStore } from "../../apps/desktop/main/spatial-well-control-atlas-runs";
 import { makeSpatialWellControlFixture } from "./spatial-well-control-fixture";
 
-export async function makeSpatialWellAtlasFixture(root: string) {
-  const source = await makeSpatialWellControlFixture(root);
+export async function makeSpatialWellAtlasFixture(root: string, maxDetuning = 2) {
+  const source = await makeSpatialWellControlFixture(root, maxDetuning);
   const fidelities = new SpatialWellReturnFidelityRunStore(join(root, "fidelity"),
     source.robustnessRuns, source.pulses, source.shapes, source.maps, source.barriers);
   const fidelity = await fidelities.run(spatialWellReturnFidelityRequest(source.robustness.runId,

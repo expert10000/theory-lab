@@ -10,9 +10,9 @@ import { SpatialWellShapedCrossingsRunStore } from "../../apps/desktop/main/spat
 import { SpatialWellPulseSearchRunStore } from "../../apps/desktop/main/spatial-well-pulse-search-runs";
 import { SpatialWellPulseRobustnessRunStore } from "../../apps/desktop/main/spatial-well-pulse-robustness-runs";
 
-export async function makeSpatialWellControlFixture(root: string) {
+export async function makeSpatialWellControlFixture(root: string, maxDetuning = 2) {
   const barriers = new SpatialWellBarrierRunStore(join(root, "barriers"));
-  const barrier = await barriers.run(spatialWellBarrierJob("coherent-control-fixture", 2, 5));
+  const barrier = await barriers.run(spatialWellBarrierJob("coherent-control-fixture", maxDetuning, 5));
   const maps = new SpatialWellInterferenceMapRunStore(join(root, "maps"), barriers);
   const map = await maps.run(spatialWellInterferenceMapRequest(barrier.runId,
     (await barriers.get(barrier.runId)).resultSha256));

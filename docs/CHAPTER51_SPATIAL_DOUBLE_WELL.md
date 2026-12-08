@@ -505,6 +505,37 @@ norm and energy–work balance, and the zero-offset cell must replay its atlas
 source. Reopen checks the atlas and ancestor source hashes. These nine cells
 are a finite parameter set, not a noise distribution or calibrated device.
 
+## Timing sensitivity and constrained finalist comparison
+
+Three controls selected from the six-pulse shortlist are replayed on a
+declared `3 × 3` passage-time and hold-time grid, with factors 0.9, 1, and
+1.1. All 27 endpoints save target fidelity, `P(x<0)`, returned-low-pair
+leakage, duration, norm and energy–work diagnostics, plus halved-timestep
+and 481-point-grid differences. The nominal center must replay its saved
+atlas and shortlist values. Three center paths retain density playback.
+The factors are a finite timing set, not a jitter distribution.
+
+The constrained selection freezes a rule before held-out evaluation:
+worst re-prepared fidelity at least 0.8, worst leakage at most 0.3, and
+nominal duration at most 120. Among qualifiers, the largest worst-cell
+fidelity wins, with shorter duration and lower atlas index as tie breaks.
+If no control qualifies, the saved result says so. The selected control
+and the previous pulse-search winner are then evaluated at four midpoint
+barrier–detuning offsets not used for selection. Both nominally fixed and
+re-prepared starts are recorded, together with representative densities,
+target fidelity and overlap phase. A fresh run rechecks source hashes and
+recomputes the result on reopen.
+
+The Lab aligns those two representative paths by *protocol progress* and
+uses one density scale. Their physical times remain distinct. Its Math3D
+scene plays 11 common progress samples with fidelity and phase tracks; the
+exported read-only `.qscene` bundle links the result and ancestor hashes.
+SciPy independently propagates the saved finalist schedules on the Lab's
+`[-3,+3]` detuning span and checks
+endpoints, representative density and phase, grid, box, and timestep
+refinement. This remains a finite 1D calculation, not an optimal-control
+or measured-device claim.
+
 Checks:
 
 ```text
@@ -529,7 +560,11 @@ npx tsx --test tests/spatial-well-asymmetric-return.test.ts
 npx tsx --test tests/spatial-well-hold-detuning.test.ts
 npx tsx --test tests/spatial-well-control-atlas.test.ts
 npx tsx --test tests/spatial-well-shortlist-robustness.test.ts
+npx tsx --test tests/spatial-well-timing-sensitivity.test.ts
+npx tsx --test tests/spatial-well-robust-selection.test.ts
+npx tsx --test tests/spatial-well-robust-comparison.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
+npm run verify:spatial-well-finalists-scipy
 npm run test:spatial-double-well-desktop
 ```
