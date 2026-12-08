@@ -3,12 +3,14 @@ import { spatialWellHoldDetuningRequest, type SpatialWellHoldDetuningBridge,
   type SpatialWellHoldDetuningResult, type SpatialWellHoldDetuningSummary } from "../../../packages/contracts/spatial-well-hold-detuning";
 import type { SpatialWellAsymmetricReturnResult,
   SpatialWellAsymmetricReturnSummary } from "../../../packages/contracts/spatial-well-asymmetric-return";
+import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
+import { SpatialWellControlAtlasLab } from "./SpatialWellControlAtlasLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const line = (values: number[], y: (value: number) => number) => values.map((value, i) =>
   `${i ? "L" : "M"}${38 + i * 535 / (values.length - 1)},${y(value)}`).join(" ");
 export function SpatialWellHoldDetuningLab({ bridge, asymmetric, asymmetricSummary }: {
-  bridge: SpatialWellHoldDetuningBridge; asymmetric: SpatialWellAsymmetricReturnResult;
+  bridge: SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge; asymmetric: SpatialWellAsymmetricReturnResult;
   asymmetricSummary?: SpatialWellAsymmetricReturnSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellHoldDetuningSummary[]>([]);
@@ -117,6 +119,8 @@ export function SpatialWellHoldDetuningLab({ bridge, asymmetric, asymmetricSumma
         <span>Δt vs Δt/2 F ≤ {detailed.diagnostics.maxHalvedStepFidelityDifference.toExponential(2)}</span>
         <span>241 vs 481 grid F ≤ {detailed.diagnostics.maxGridFidelityDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The center detuning replays the saved shaped controls. The other holds use two linear connector ramps of duration T/4 each. All 81 endpoints check norm and energy–work balance. The three recorded paths check grid and timestep refinement. Finite 1D calculation.</p>
+      <SpatialWellControlAtlasLab bridge={bridge} hold={result}
+        holdSummary={runs.find(row => row.runId === result.runId)}/>
     </> : <p className="swd-empty">Save asymmetric returns above, then calculate the hold-detuning study.</p>}
   </section>;
 }

@@ -13,6 +13,7 @@ const steps = [
   { label: "Return phase", selector: '[data-testid="spatial-well-return-phase-lab"]' },
   { label: "Asymmetric returns", selector: '[data-testid="spatial-well-asymmetric-return-lab"]' },
   { label: "Hold detuning", selector: '[data-testid="spatial-well-hold-detuning-lab"]' },
+  { label: "Control atlas", selector: '[data-testid="spatial-well-control-atlas-lab"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {

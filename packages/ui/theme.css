@@ -1282,6 +1282,44 @@ h1 {
 .swhold-rates { display: flex; gap: 8px; padding: 0 20px 18px; }
 .swhold-rates button { flex: 1; padding: 8px; border: 1px solid #4d706e; border-radius: 6px; background: #25413f; color: #d7eee4; cursor: pointer; }
 .swhold-rates button[aria-pressed=true] { border-color: #efb578; background: #4b473d; }
+.swatlas-lab { margin: 0 20px 20px; border: 1px solid #9a8eb8; border-radius: 9px; background: radial-gradient(circle at 8% 0,rgba(178,156,242,.12),transparent 42%),#18262e; overflow: hidden; }
+.swatlas-lab .swml-head strong { color: #ded0fa; background: #3b3654; border-color: #9a8eb8; }
+.swatlas-lab .swd-controls { padding: 16px 20px; }
+.swatlas-lab .swd-visuals { padding: 0 20px 16px; }
+.swatlas-lab .swd-foot { padding: 12px 20px; }
+.swatlas-filters { display: flex; gap: 8px; padding: 0 20px 18px; }
+.swatlas-filters button { flex: 1; padding: 8px; border: 1px solid #66637c; border-radius: 6px; background: #302f43; color: #e8e2f5; cursor: pointer; }
+.swatlas-filters button[aria-pressed=true] { border-color: #b29cf2; background: #4b4165; }
+.swatlas-lab .swd-chart>button { margin-top: 18px; padding: 10px 14px; border: 1px solid #8e80b1; border-radius: 6px; background: #453b61; color: #f0e9fb; cursor: pointer; }
+.swatlas-note { color: #bec9d0; line-height: 1.5; }
+.swatlas-shortlist { padding: 0 20px 18px; }
+.swatlas-shortlist>strong { display: block; margin-bottom: 12px; color: #eee5fa; }
+.swatlas-shortlist>div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.swatlas-shortlist button { display: grid; gap: 5px; padding: 11px; border: 1px solid #665d80; border-radius: 7px; background: #303044; color: #e9e3f4; text-align: left; cursor: pointer; }
+.swatlas-shortlist button[aria-pressed=true] { border-color: #b29cf2; background: #463d5d; }
+.swatlas-shortlist button b { color: #b29cf2; font: 18px Consolas,monospace; }
+.swatlas-shortlist button small,.swatlas-shortlist button span { color: #c1bccf; }
+@media (max-width: 700px) { .swatlas-shortlist>div { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.swshort-lab { margin: 0 20px 20px; border: 1px solid #aa936b; border-radius: 9px; background: radial-gradient(circle at 8% 0,rgba(239,181,120,.12),transparent 42%),#24282a; overflow: hidden; }
+.swshort-lab .swml-head strong { color: #f2d4b5; background: #4a3e34; border-color: #aa936b; }
+.swshort-lab .swd-controls { padding: 16px 20px; }
+.swshort-lab .swd-visuals { padding: 0 20px 16px; }
+.swshort-lab .swd-frame { padding: 0 20px 14px; }
+.swshort-lab .swd-checks { padding: 0 20px 15px; }
+.swshort-lab .swd-foot { padding: 12px 20px; }
+.swshort-lab .swd-chart>button { margin-top: 16px; padding: 10px 14px; border: 1px solid #a48b72; border-radius: 6px; background: #554238; color: #f5e3d3; cursor: pointer; }
+.swshort-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 0 20px 18px; }
+.swshort-cards button { display: grid; gap: 5px; padding: 11px; border: 1px solid #746353; border-radius: 7px; background: #383735; color: #f4ece5; text-align: left; cursor: pointer; }
+.swshort-cards button[aria-pressed=true] { border-color: #efb578; background: #554439; }
+.swshort-cards button b { color: #efb578; font: 20px Consolas,monospace; }
+.swshort-cards button small,.swshort-cards button span { color: #c9c1b9; }
+.swshort-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0 18px; }
+.swshort-grid>div { display: grid; gap: 5px; padding: 9px; border: 1px solid #5b615f; border-radius: 6px; background: #273336; }
+.swshort-grid small { color: #b6c8cb; }
+.swshort-grid strong { font: 13px Consolas,monospace; color: #e4eced; }
+.swshort-bar { height: 5px; background: #18262b; border-radius: 4px; overflow: hidden; }
+.swshort-bar i { display: block; height: 100%; }
+@media (max-width: 700px) { .swshort-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .swphase-lab .swml-head strong { color: #f9d1ac; background: #44352e; border-color: #987a6a; }
 .swphase-lab .swd-controls { padding: 16px 20px; }
 .swphase-lab .swd-visuals { padding: 0 20px 16px; }

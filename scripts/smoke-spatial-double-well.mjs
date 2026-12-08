@@ -519,6 +519,35 @@ try {
     assert.equal(imported.mappedObjectIds.length, 50);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const atlas = holdDetuning.getByTestId("spatial-well-control-atlas-lab");
+  await atlas.getByTestId("spatial-control-atlas-run").click({ timeout: 90000, noWaitAfter: true });
+  await atlas.getByRole("status").filter({ hasText: "Saved 243 controls" }).waitFor({ timeout: 300000 });
+  const atlasSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellControlAtlasRuns();
+    return window.quantum.getSpatialWellControlAtlasRun(rows[0].runId);
+  });
+  assert.equal(atlasSaved.candidates.length, 243);
+  assert.equal(atlasSaved.shortlistIndices.length, 6);
+  assert.ok(atlasSaved.nondominatedIndices.length > 0);
+  await atlas.screenshot({ path: "artifacts/spatial-well-control-atlas.png" });
+  await rm(capture, { force: true });
+  await atlas.getByRole("button", { name: "Replay selected control in Math3D" }).click();
+  await atlas.getByRole("status").filter({ hasText: "verified control replay" }).waitFor({ timeout: 300000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const atlasLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const atlasDirectory = atlasLaunch.argv[atlasLaunch.argv.indexOf("--quantum-scene") + 1];
+  const atlasScene = JSON.parse(await readFile(join(atlasDirectory, "scene.json"), "utf8"));
+  assert.equal(atlasScene.provenance.model, "spatial_well_control_atlas");
+  assert.ok([21, 25].includes(atlasScene.time.frameObjects.length));
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(atlasDirectory);
+    assert.equal(imported.mappedObjectIds.length, atlasScene.time.frameObjects.length * 2);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

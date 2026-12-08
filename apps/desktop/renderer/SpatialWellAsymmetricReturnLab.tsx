@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { spatialWellAsymmetricReturnRequest, type SpatialWellAsymmetricReturnBridge,
   type SpatialWellAsymmetricReturnResult, type SpatialWellAsymmetricReturnSummary } from "../../../packages/contracts/spatial-well-asymmetric-return";
 import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
+import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
 import { SpatialWellHoldDetuningLab } from "./SpatialWellHoldDetuningLab";
 import type { SpatialWellReturnPhaseResult,
   SpatialWellReturnPhaseSummary } from "../../../packages/contracts/spatial-well-return-phase";
@@ -10,7 +11,7 @@ const fmt = (value: number) => value.toFixed(3);
 const line = (values: number[], y: (value: number) => number) => values.map((value, i) =>
   `${i ? "L" : "M"}${38 + i * 535 / (values.length - 1)},${y(value)}`).join(" ");
 export function SpatialWellAsymmetricReturnLab({ bridge, phase, phaseSummary }: {
-  bridge: SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge; phase: SpatialWellReturnPhaseResult;
+  bridge: SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge; phase: SpatialWellReturnPhaseResult;
   phaseSummary?: SpatialWellReturnPhaseSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellAsymmetricReturnSummary[]>([]);

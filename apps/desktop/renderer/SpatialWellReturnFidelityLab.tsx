@@ -6,12 +6,13 @@ import type { SpatialWellPulseRobustnessResult,
 import type { SpatialWellReturnPhaseBridge } from "../../../packages/contracts/spatial-well-return-phase";
 import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contracts/spatial-well-asymmetric-return";
 import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
+import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
 import { SpatialWellReturnPhaseLab } from "./SpatialWellReturnPhaseLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellReturnFidelityLab({ bridge, robustness, robustnessSummary }: {
-  bridge: SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge; robustness: SpatialWellPulseRobustnessResult;
+  bridge: SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge; robustness: SpatialWellPulseRobustnessResult;
   robustnessSummary?: SpatialWellPulseRobustnessSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellReturnFidelitySummary[]>([]);

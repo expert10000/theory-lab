@@ -469,6 +469,25 @@ The Lab scrubs those paths and sends one verified scene to Math3D. Reopen
 checks the asymmetric, pulse, shaped, map, and barrier source hashes.
 This is a finite 1D calculation; no calibrated control is claimed.
 
+## Source-bound control tradeoff atlas
+
+The saved hold-detuning study can build an atlas of 243 previously verified
+nominal controls: 81 shaped, 81 asymmetric, and 81 hold-detuning schedules.
+It compares coherent return fidelity and physical `P(x<0)` to returned-low-pair
+leakage and total duration. Nondominance means no other saved control is
+at least as good in all four declared directions and better in one; exact
+ties favor the earlier index. This is a finite candidate comparison, not
+an optimal-control claim. A six-pulse shortlist uses only nominal values:
+high fidelity by family, shortest qualifying high-fidelity duration, high
+left probability, and low leakage, with a deterministic fallback.
+
+Every atlas point retains its source control indices and hash chain. A
+selected point replays its full-grid schedule, checks fidelity, `P(x<0)`,
+leakage, and duration against the saved endpoint, and opens a verified
+potential/density scene in Math3D. The Lab plots duration against fidelity
+with family color, `P(x<0)` marker size, leakage opacity, and nondominated
+outlines. The result remains a finite 1D calculation.
+
 Checks:
 
 ```text
@@ -491,6 +510,7 @@ npx tsx --test tests/spatial-well-return-fidelity.test.ts
 npx tsx --test tests/spatial-well-return-phase.test.ts
 npx tsx --test tests/spatial-well-asymmetric-return.test.ts
 npx tsx --test tests/spatial-well-hold-detuning.test.ts
+npx tsx --test tests/spatial-well-control-atlas.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop
