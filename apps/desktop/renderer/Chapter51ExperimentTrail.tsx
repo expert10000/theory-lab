@@ -18,6 +18,8 @@ const steps = [
   { label: "Timing sensitivity", selector: '[data-testid="spatial-well-timing-sensitivity-lab"]' },
   { label: "Robust selection", selector: '[data-testid="spatial-well-robust-selection-lab"]' },
   { label: "Pulse comparison", selector: '[data-testid="spatial-well-robust-comparison"]' },
+  { label: "Hold fringes", selector: '[data-testid="spatial-well-finalist-fringes-lab"]' },
+  { label: "Fringe features", selector: '[data-testid="spatial-well-fringe-features-lab"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {

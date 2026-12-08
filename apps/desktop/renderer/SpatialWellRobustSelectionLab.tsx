@@ -4,6 +4,7 @@ import { spatialWellRobustSelectionRequest, type SpatialWellRobustSelectionBridg
 import type { SpatialWellTimingSensitivityResult,
   SpatialWellTimingSensitivitySummary } from "../../../packages/contracts/spatial-well-timing-sensitivity";
 import { SpatialWellRobustComparison } from "./SpatialWellRobustComparison";
+import { SpatialWellFinalistFringesLab } from "./SpatialWellFinalistFringesLab";
 
 const fmt = (value: number) => value.toFixed(3);
 export function SpatialWellRobustSelectionLab({ bridge, timing, timingSummary }: {
@@ -84,6 +85,7 @@ export function SpatialWellRobustSelectionLab({ bridge, timing, timingSummary }:
           <p>Held-out results are reported after selection; they do not change the selected pulse. Both preparation conventions and leakage are saved per cell.</p></div></div>
       <p className="swd-foot">Each held-out path checks norm, energy–work balance, and endpoint convergence. The two density records use the same declared midpoint cell for a fair playback comparison. This finite set does not establish a general noise model or a globally optimal pulse.</p>
       <SpatialWellRobustComparison bridge={bridge} result={result} summary={runs.find(item => item.runId === result.runId)}/>
+      <SpatialWellFinalistFringesLab selection={result} selectionSummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save timing sensitivity above, then apply the declared selection rule.</p>}
   </section>;
 }

@@ -619,6 +619,26 @@ try {
     assert.equal(imported.mappedObjectIds.length, comparisonScene.objects.length);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const fringeLab = selection.getByTestId("spatial-well-finalist-fringes-lab");
+  await fringeLab.getByTestId("spatial-finalist-fringes-run").click({ timeout: 90000, noWaitAfter: true });
+  await fringeLab.getByRole("status").filter({ hasText: "Saved 90 full-grid hold-fringe endpoints" }).waitFor({ timeout: 600000 });
+  const fringeSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellFinalistFringesRuns();
+    return window.quantum.getSpatialWellFinalistFringesRun(rows[0].runId);
+  });
+  assert.equal(fringeSaved.summary.endpointCount, 90);
+  assert.equal(fringeSaved.finalists.length, 2);
+  assert.ok(fringeSaved.finalists.every(item => item.cells.length === 5 && item.paths.length === 3));
+  await fringeLab.getByRole("slider", { name: "Finalist hold point" }).fill("7");
+  await fringeLab.getByTestId("spatial-fringe-features-run").click({ timeout: 90000, noWaitAfter: true });
+  await fringeLab.getByRole("status").filter({ hasText: "Saved contrast, sampled peak width" }).waitFor({ timeout: 300000 });
+  const featureSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellFringeFeaturesRuns();
+    return window.quantum.getSpatialWellFringeFeaturesRun(rows[0].runId);
+  });
+  assert.equal(featureSaved.finalists.length, 2);
+  assert.ok(featureSaved.summary.maxProjectorIdentityError < 1e-9);
+  await fringeLab.getByTestId("spatial-well-fringe-features-lab").screenshot({ path: "artifacts/spatial-well-fringe-features.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

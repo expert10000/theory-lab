@@ -536,6 +536,35 @@ endpoints, representative density and phase, grid, box, and timestep
 refinement. This remains a finite 1D calculation, not an optimal-control
 or measured-device claim.
 
+## Source-linked finalist hold fringes
+
+Saved-run verification now shares a checked ancestor within one top-level
+run, get, or list operation. A later operation reads every file again, so
+source mutation remains detectable. This reduces repeated traversal of the
+deep Chapter 51 source graph without trusting a persistent process cache.
+
+The selected control, if one qualifies, and the previous pulse winner each
+run at nine fixed hold-duration factors `0.80, 0.85, …, 1.20`. Five declared
+potential cells comprise the nominal point and four previously held-out
+barrier–detuning midpoints. This saves 90 full-grid endpoints when both
+finalists exist, or 45 for the honest no-qualifier case. Each endpoint
+records coherent return fidelity, physical `P(x<0)`, low-pair leakage,
+duration, complex low-pair coefficients, and norm and energy–work errors.
+The factor-one endpoints must replay the earlier atlas and held-out runs.
+Three density paths per finalist check halved timestep and 481-point-grid
+changes before they are retained for later playback.
+
+A separate saved feature run extracts `max(F)−min(F)`, the earliest sampled
+maximum, and the contiguous half-height width around that maximum. A width
+is **censored** when the nine-point range does not bracket both crossings;
+it is never presented as a measured fringe width. The low-pair
+interference phase is the argument of `conj(c₀)c₁⟨ϕ₀|Π_L|ϕ₁⟩`, invariant
+under independent eigenvector sign flips. It is undefined when that
+product's magnitude is at most `10⁻⁸`, and is unwrapped only within
+consecutive defined samples. The Lab plots both saved curves and these
+features for a selected offset. These are finite control samples, not a
+jitter distribution or calibrated device.
+
 Checks:
 
 ```text
@@ -563,6 +592,9 @@ npx tsx --test tests/spatial-well-shortlist-robustness.test.ts
 npx tsx --test tests/spatial-well-timing-sensitivity.test.ts
 npx tsx --test tests/spatial-well-robust-selection.test.ts
 npx tsx --test tests/spatial-well-robust-comparison.test.ts
+npx tsx --test tests/bounded-study-verification-graph.test.ts
+npx tsx --test tests/spatial-well-finalist-fringes.test.ts
+npx tsx --test tests/spatial-well-fringe-features.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run verify:spatial-well-finalists-scipy

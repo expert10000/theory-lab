@@ -1359,6 +1359,28 @@ h1 {
 .swselect-heldout>div>div { display: flex; justify-content: space-between; gap: 8px; color: #dbe8df; }
 .swselect-heldout strong { color: #aadb9a; font: 15px Consolas,monospace; }
 @media (max-width: 760px) { .swselect-ranking { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+.swfringe-lab { margin: 20px; border: 1px solid #6c8c9c; border-radius: 12px; background: radial-gradient(circle at 0 0,rgba(74,146,168,.15),transparent 40%),#172c37; overflow: hidden; }
+.swfringe-lab .swml-head strong { color: #d7ecf2; background: #294553; border-color: #6c8c9c; }
+.swfringe-lab .swd-controls { padding: 16px 20px; }
+.swfringe-lab .swd-foot { padding: 12px 20px; }
+.swfringe-cells { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 0 20px 16px; }
+.swfringe-cells button { border: 1px solid #587b8b; border-radius: 7px; padding: 10px 12px; background: #203d48; color: #dcecf2; cursor: pointer; text-align: left; }
+.swfringe-cells button[aria-pressed=true] { border-color: #79d9c1; background: #2b585b; }
+.swfringe-plot { margin: 0 20px 16px; }
+.swfringe-plot svg,.swfringe-features svg { display: block; width: 100%; }
+.swfringe-plot label { display: grid; gap: 8px; margin: 12px 0; color: #dcecf2; }
+.swfringe-plot input[type=range] { width: 100%; }
+.swfringe-legend { display: flex; flex-wrap: wrap; gap: 16px; color: #c9dce1; }
+.swfringe-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swfringe-legend i { width: 16px; height: 3px; border-radius: 2px; }
+.swfringe-readouts,.swfringe-feature-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.swfringe-readouts>div,.swfringe-feature-cards>div { display: grid; gap: 6px; border: 1px solid #4d7180; border-radius: 8px; padding: 12px; background: #19333e; color: #c7dce3; }
+.swfringe-readouts strong,.swfringe-feature-cards strong { color: #ebf7f5; }
+.swfringe-features { padding: 0 20px 16px; }
+.swfringe-features h4 { margin: 0 0 14px; color: #e4f2f5; font-size: 19px; }
+.swfringe-features .swd-chart { margin-top: 16px; }
+.swfringe-features p { color: #bed0d5; line-height: 1.5; }
+@media (max-width: 700px) { .swfringe-cells,.swfringe-readouts,.swfringe-feature-cards { grid-template-columns: 1fr; } }
 .swphase-lab .swml-head strong { color: #f9d1ac; background: #44352e; border-color: #987a6a; }
 .swphase-lab .swd-controls { padding: 16px 20px; }
 .swphase-lab .swd-visuals { padding: 0 20px 16px; }

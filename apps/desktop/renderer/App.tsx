@@ -133,6 +133,8 @@ declare global {
       import("../../../packages/contracts/spatial-well-shortlist-robustness").SpatialWellShortlistRobustnessBridge &
       import("../../../packages/contracts/spatial-well-timing-sensitivity").SpatialWellTimingSensitivityBridge &
       import("../../../packages/contracts/spatial-well-robust-selection").SpatialWellRobustSelectionBridge &
+      import("../../../packages/contracts/spatial-well-finalist-fringes").SpatialWellFinalistFringesBridge &
+      import("../../../packages/contracts/spatial-well-fringe-features").SpatialWellFringeFeaturesBridge &
       import("../../../packages/contracts/bose-chain-quench").BoseChainQuenchBridge &
       import("../../../packages/contracts/bose-chain-measurement").BoseChainMeasurementBridge &
       import("../../../packages/contracts/bose-chain-open").BoseChainOpenBridge &
