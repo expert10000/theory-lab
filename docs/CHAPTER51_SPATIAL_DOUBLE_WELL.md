@@ -431,6 +431,25 @@ when either participating weight is negligible. Reopen checks every
 ancestor hash and recomputes the paths. Norm, energy–work, source replay,
 projector identity, and eigenvector-sign invariance gate the saved result.
 
+## Asymmetric forward and return passages
+
+The saved phase study launches a bounded `3 × 3 × 9` control map. It keeps
+the pulse-search winner's declared detuning shape, while the forward and
+return passage durations independently use `TΔ₀ = 1, 4, 12`. The nine
+existing hold times remain fixed. For every cell, the full 241-point
+wavefunction and the localized 2×2 model follow the same finite schedule.
+The result saves final `P(x<0)`, return-to-start fidelity, low-pair leakage,
+and norm and energy–work diagnostics. All symmetric cells must reproduce
+the corresponding shaped-crossing source result.
+
+Three `π`-hold paths—fast/slow, middle/middle, slow/fast—also save 21
+potential and density frames and check halved timestep and 481-point-grid
+changes in both `P(x<0)` and fidelity. The Lab compares the nine hold
+fringes for a selected rate pair and scrubs these detailed paths. Math3D
+opens the selected verified path with a common density scale, potential,
+and full-grid versus 2×2 probability tracks. Reopen checks all ancestor
+hashes. This remains a finite 1D calculation, not calibrated pulse control.
+
 Checks:
 
 ```text
@@ -451,6 +470,7 @@ npx tsx --test tests/spatial-well-pulse-search.test.ts
 npx tsx --test tests/spatial-well-pulse-robustness.test.ts
 npx tsx --test tests/spatial-well-return-fidelity.test.ts
 npx tsx --test tests/spatial-well-return-phase.test.ts
+npx tsx --test tests/spatial-well-asymmetric-return.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop

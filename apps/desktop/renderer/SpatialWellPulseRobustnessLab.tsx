@@ -5,11 +5,12 @@ import type { SpatialWellPulseSearchResult,
   SpatialWellPulseSearchSummary } from "../../../packages/contracts/spatial-well-pulse-search";
 import type { SpatialWellReturnFidelityBridge } from "../../../packages/contracts/spatial-well-return-fidelity";
 import type { SpatialWellReturnPhaseBridge } from "../../../packages/contracts/spatial-well-return-phase";
+import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contracts/spatial-well-asymmetric-return";
 import { SpatialWellReturnFidelityLab } from "./SpatialWellReturnFidelityLab";
 
 const fmt = (value: number) => value.toFixed(3);
 export function SpatialWellPulseRobustnessLab({ bridge, pulse, pulseSummary }: {
-  bridge: SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge; pulse: SpatialWellPulseSearchResult;
+  bridge: SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge; pulse: SpatialWellPulseSearchResult;
   pulseSummary?: SpatialWellPulseSearchSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellPulseRobustnessSummary[]>([]);

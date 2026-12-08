@@ -3,12 +3,14 @@ import { spatialWellReturnPhaseRequest, type SpatialWellReturnPhaseBridge,
   type SpatialWellReturnPhaseResult, type SpatialWellReturnPhaseSummary } from "../../../packages/contracts/spatial-well-return-phase";
 import type { SpatialWellReturnFidelityResult,
   SpatialWellReturnFidelitySummary } from "../../../packages/contracts/spatial-well-return-fidelity";
+import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contracts/spatial-well-asymmetric-return";
+import { SpatialWellAsymmetricReturnLab } from "./SpatialWellAsymmetricReturnLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const line = (values: number[], y: (value: number) => number) => values.map((value, i) =>
   `${i ? "L" : "M"}${38 + i * 535 / (values.length - 1)},${y(value)}`).join(" ");
 export function SpatialWellReturnPhaseLab({ bridge, fidelity, fidelitySummary }: {
-  bridge: SpatialWellReturnPhaseBridge; fidelity: SpatialWellReturnFidelityResult;
+  bridge: SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge; fidelity: SpatialWellReturnFidelityResult;
   fidelitySummary?: SpatialWellReturnFidelitySummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellReturnPhaseSummary[]>([]);
@@ -91,6 +93,8 @@ export function SpatialWellReturnPhaseLab({ bridge, fidelity, fidelitySummary }:
         <span>Norm ≤ {result.diagnostics.maxNormError.toExponential(2)}</span>
         <span>Energy–work ≤ {result.diagnostics.maxWorkResidual.toExponential(2)}</span></div>
       <p className="swd-foot">The phase is the argument of the low-pair interference product and is undefined when either mode has negligible weight. The residual contains omitted-mode populations and their cross terms; it is not itself a population. Finite 1D calculation.</p>
+      <SpatialWellAsymmetricReturnLab bridge={bridge} phase={result}
+        phaseSummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the coherent return study above, then calculate three phase paths.</p>}
   </section>;
 }

@@ -30,7 +30,7 @@ function progress(shape: SpatialWellCrossingShape, value: number) {
   return value;
 }
 function schedule(index: number, passage: number, hold: number, start: number, end: number,
-  shape: SpatialWellCrossingShape = "linear") {
+  shape: SpatialWellCrossingShape = "linear", returnPassage = passage) {
   if (index <= PASSAGE_INTERVALS)
     return { time: index * passage / PASSAGE_INTERVALS,
       detuning: shape === "linear" ? start + (end - start) * index / PASSAGE_INTERVALS :
@@ -40,7 +40,7 @@ function schedule(index: number, passage: number, hold: number, start: number, e
     return { time: passage + (index - PASSAGE_INTERVALS) * hold / HOLD_INTERVALS,
       detuning: end, stage: "hold" as const };
   const k = index - PASSAGE_INTERVALS - HOLD_INTERVALS;
-  return { time: passage + hold + k * passage / PASSAGE_INTERVALS,
+  return { time: passage + hold + k * returnPassage / PASSAGE_INTERVALS,
     detuning: shape === "linear" ? end + (start - end) * k / PASSAGE_INTERVALS :
       end + (start - end) * progress(shape, k / PASSAGE_INTERVALS),
     stage: "return" as const };
@@ -49,7 +49,7 @@ export function simulateSpatialWellRoundtrip(x: number[], dx: number, stiffness:
   initial: number[], passage: number, hold: number, substeps: number,
   endpointBasis?: [number[], number[]], model?: { left: number[]; right: number[];
     leftStart: number; leftEnd: number; rightStart: number; rightEnd: number; tunnel: number },
-  shape: SpatialWellCrossingShape = "linear") {
+  shape: SpatialWellCrossingShape = "linear", returnPassage = passage) {
   const hopping = 1 / (2 * dx * dx), frames: SpatialWellInterferenceFrame[] = [];
   let re = initial.slice(), im = new Array<number>(x.length).fill(0), work = 0;
   const pL = model ? dot(model.left, initial, dx) : 0,
@@ -57,7 +57,7 @@ export function simulateSpatialWellRoundtrip(x: number[], dx: number, stiffness:
   let reduced: State = projection ? [pL / projection, 0, pR / projection, 0] : [1, 0, 0, 0];
   let spatialPhaseStart = 0, modelPhaseStart = 0, spatialPhaseAdvance = 0, modelPhaseAdvance = 0;
   for (let frame = 0; frame < FRAMES; frame++) {
-    const point = schedule(frame, passage, hold, start, end, shape), density = densityOf(re, im);
+    const point = schedule(frame, passage, hold, start, end, shape, returnPassage), density = densityOf(re, im);
     const norm = density.reduce((sum, value) => sum + value * dx, 0);
     frames.push({ ...point, real: re, imaginary: im, density,
       leftProbability: halfLine(x, density, dx),
@@ -73,14 +73,14 @@ export function simulateSpatialWellRoundtrip(x: number[], dx: number, stiffness:
       modelPhaseAdvance = wrap(modelRelativePhase(reduced, model.leftEnd, model.rightEnd, model.tunnel) - modelPhaseStart);
     }
     if (frame + 1 === FRAMES) break;
-    const next = schedule(frame + 1, passage, hold, start, end, shape), dt = (next.time - point.time) / substeps;
+    const next = schedule(frame + 1, passage, hold, start, end, shape, returnPassage), dt = (next.time - point.time) / substeps;
     for (let sub = 0; sub < substeps; sub++) {
       if (dt === 0) continue;
       const fraction = (sub + .5) / substeps,
         deltaBefore = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * sub / substeps :
-          schedule(frame + sub / substeps, passage, hold, start, end, shape).detuning,
+          schedule(frame + sub / substeps, passage, hold, start, end, shape, returnPassage).detuning,
         deltaAfter = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * (sub + 1) / substeps :
-          schedule(frame + (sub + 1) / substeps, passage, hold, start, end, shape).detuning,
+          schedule(frame + (sub + 1) / substeps, passage, hold, start, end, shape, returnPassage).detuning,
         delta = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * fraction :
           (deltaBefore + deltaAfter) / 2;
       const before = meanX(x, re, im, dx);

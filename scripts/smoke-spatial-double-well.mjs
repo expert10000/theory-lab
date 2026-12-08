@@ -459,6 +459,36 @@ try {
   assert.ok(phaseSaved.diagnostics.maxProjectedIdentityError < 1e-9);
   await phase.getByRole("slider", { name: "Return phase time frame" }).fill("10");
   await phase.screenshot({ path: "artifacts/spatial-well-return-phase.png" });
+  const asymmetric = phase.getByTestId("spatial-well-asymmetric-return-lab");
+  await asymmetric.getByTestId("spatial-asymmetric-return-run").click({ timeout: 90000, noWaitAfter: true });
+  await asymmetric.getByRole("status").filter({ hasText: "Saved 81 asymmetric" }).waitFor({ timeout: 300000 });
+  const asymmetricSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellAsymmetricReturnRuns();
+    return window.quantum.getSpatialWellAsymmetricReturnRun(rows[0].runId);
+  });
+  assert.equal(asymmetricSaved.rows.length, 3);
+  assert.equal(asymmetricSaved.detailed.length, 3);
+  assert.ok(asymmetricSaved.summary.maxDiagonalReplayDifference < 1e-9);
+  await asymmetric.getByRole("slider", { name: "Asymmetric return time frame" }).fill("10");
+  await asymmetric.screenshot({ path: "artifacts/spatial-well-asymmetric-return.png" });
+  await rm(capture, { force: true });
+  await asymmetric.getByRole("button", { name: "Play selected asymmetric path in Math3D" }).click();
+  await asymmetric.getByRole("status").filter({ hasText: "verified asymmetric path" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const asymmetricLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const asymmetricDirectory = asymmetricLaunch.argv[asymmetricLaunch.argv.indexOf("--quantum-scene") + 1];
+  const asymmetricScene = JSON.parse(await readFile(join(asymmetricDirectory, "scene.json"), "utf8"));
+  assert.equal(asymmetricScene.provenance.model, "spatial_well_asymmetric_return");
+  assert.equal(asymmetricScene.time.frameObjects.length, 21);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(asymmetricDirectory);
+    assert.equal(imported.mappedObjectIds.length, 42);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

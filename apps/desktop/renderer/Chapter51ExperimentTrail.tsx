@@ -11,6 +11,7 @@ const steps = [
   { label: "Sensitivity", selector: '[data-testid="spatial-well-pulse-robustness-lab"]' },
   { label: "Return fidelity", selector: '[data-testid="spatial-well-return-fidelity-lab"]' },
   { label: "Return phase", selector: '[data-testid="spatial-well-return-phase-lab"]' },
+  { label: "Asymmetric returns", selector: '[data-testid="spatial-well-asymmetric-return-lab"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {
