@@ -27,6 +27,11 @@ test("paired finalist scene aligns progress, shares scale, and rejects altered e
   assert.equal(payload.scene.time?.frameObjects?.length, 11);
   assert.equal(payload.scene.time?.tracks.length, 4);
   assert.equal(payload.scene.objects.length, 44);
+  const noQualifier = { ...result, selectedAtlasIndex: null,
+    evaluations: [result.evaluations[1]] } as SpatialWellRobustSelectionResult;
+  const baseline = await spatialWellRobustComparisonScene(noQualifier, "d".repeat(64), digest);
+  assert.equal(baseline.scene.objects.length, 22);
+  assert.equal(baseline.scene.time?.tracks.length, 2);
   const root = await mkdtemp(join(tmpdir(), "qlab-comparison-scene-"));
   try {
     const directory = await writeSceneBundle(payload, root);

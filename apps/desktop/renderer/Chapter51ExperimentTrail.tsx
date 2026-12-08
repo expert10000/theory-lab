@@ -15,6 +15,9 @@ const steps = [
   { label: "Hold detuning", selector: '[data-testid="spatial-well-hold-detuning-lab"]' },
   { label: "Control atlas", selector: '[data-testid="spatial-well-control-atlas-lab"]' },
   { label: "Six-pulse challenge", selector: '[data-testid="spatial-well-shortlist-robustness-lab"]' },
+  { label: "Timing sensitivity", selector: '[data-testid="spatial-well-timing-sensitivity-lab"]' },
+  { label: "Robust selection", selector: '[data-testid="spatial-well-robust-selection-lab"]' },
+  { label: "Pulse comparison", selector: '[data-testid="spatial-well-robust-comparison"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {

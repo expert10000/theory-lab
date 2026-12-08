@@ -3,12 +3,15 @@ import { spatialWellShortlistRobustnessRequest, type SpatialWellShortlistRobustn
   type SpatialWellShortlistRobustnessResult, type SpatialWellShortlistRobustnessSummary } from "../../../packages/contracts/spatial-well-shortlist-robustness";
 import type { SpatialWellControlAtlasResult,
   SpatialWellControlAtlasSummary } from "../../../packages/contracts/spatial-well-control-atlas";
+import type { SpatialWellTimingSensitivityBridge } from "../../../packages/contracts/spatial-well-timing-sensitivity";
+import type { SpatialWellRobustSelectionBridge } from "../../../packages/contracts/spatial-well-robust-selection";
+import { SpatialWellTimingSensitivityLab } from "./SpatialWellTimingSensitivityLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const line = (values: number[], y: (value: number) => number) => values.map((value, i) =>
   `${i ? "L" : "M"}${38 + i * 535 / (values.length - 1)},${y(value)}`).join(" ");
 export function SpatialWellShortlistRobustnessLab({ bridge, atlas, atlasSummary }: {
-  bridge: SpatialWellShortlistRobustnessBridge; atlas: SpatialWellControlAtlasResult;
+  bridge: SpatialWellShortlistRobustnessBridge & SpatialWellTimingSensitivityBridge & SpatialWellRobustSelectionBridge; atlas: SpatialWellControlAtlasResult;
   atlasSummary?: SpatialWellControlAtlasSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellShortlistRobustnessSummary[]>([]);
@@ -112,6 +115,8 @@ export function SpatialWellShortlistRobustnessLab({ bridge, atlas, atlasSummary 
         <span>Δt vs Δt/2 F ≤ {selected.detailed.diagnostics.maxHalvedStepFidelityDifference.toExponential(2)}</span>
         <span>241 vs 481 grid F ≤ {selected.detailed.diagnostics.maxGridFidelityDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The six controls were selected from nominal atlas values before these offsets were evaluated. Means are unweighted across nine declared cells; the cells are a finite parameter set, not a noise distribution. No universal robust pulse or calibrated device is claimed. Finite 1D calculation.</p>
+      <SpatialWellTimingSensitivityLab bridge={bridge} shortlist={result}
+        shortlistSummary={runs.find(row => row.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the control atlas above, then test its six-pulse shortlist.</p>}
   </section>;
 }

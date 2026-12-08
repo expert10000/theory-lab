@@ -16,6 +16,8 @@ import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contra
 import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
 import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
 import type { SpatialWellShortlistRobustnessBridge } from "../../../packages/contracts/spatial-well-shortlist-robustness";
+import type { SpatialWellTimingSensitivityBridge } from "../../../packages/contracts/spatial-well-timing-sensitivity";
+import type { SpatialWellRobustSelectionBridge } from "../../../packages/contracts/spatial-well-robust-selection";
 import { SpatialWellMultilevelLab } from "./SpatialWellMultilevelLab";
 import { SpatialWellValidityAtlasLab } from "./SpatialWellValidityAtlasLab";
 import { SpatialWellShapedCrossingsLab } from "./SpatialWellShapedCrossingsLab";
@@ -28,7 +30,7 @@ const line = (values: number[], x: (index: number) => number, y: (value: number)
 export function SpatialWellInterferenceMapLab({ bridge, sourceEpoch = 0 }: {
   bridge: SpatialWellInterferenceMapBridge & SpatialWellBarrierBridge & SpatialWellMultilevelBridge &
     SpatialWellMovingBasisBridge & SpatialWellPathwaysBridge & SpatialWellValidityAtlasBridge &
-    SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge; sourceEpoch?: number }) {
+    SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge & SpatialWellTimingSensitivityBridge & SpatialWellRobustSelectionBridge; sourceEpoch?: number }) {
   const [sources, setSources] = useState<SpatialWellBarrierSummary[]>([]);
   const [sourceRun, setSourceRun] = useState<SpatialWellBarrierResult | null>(null);
   const [runs, setRuns] = useState<SpatialWellInterferenceMapSummary[]>([]);

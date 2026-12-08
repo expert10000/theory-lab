@@ -11,12 +11,14 @@ import type { SpatialWellAsymmetricReturnBridge } from "../../../packages/contra
 import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
 import type { SpatialWellControlAtlasBridge } from "../../../packages/contracts/spatial-well-control-atlas";
 import type { SpatialWellShortlistRobustnessBridge } from "../../../packages/contracts/spatial-well-shortlist-robustness";
+import type { SpatialWellTimingSensitivityBridge } from "../../../packages/contracts/spatial-well-timing-sensitivity";
+import type { SpatialWellRobustSelectionBridge } from "../../../packages/contracts/spatial-well-robust-selection";
 import { SpatialWellPulseSearchLab } from "./SpatialWellPulseSearchLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellShapedCrossingsLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge & SpatialWellReturnPhaseBridge & SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge & SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge & SpatialWellTimingSensitivityBridge & SpatialWellRobustSelectionBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number;
 }) {
   const [runs, setRuns] = useState<SpatialWellShapedCrossingsSummary[]>([]);

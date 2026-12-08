@@ -4,12 +4,14 @@ import { spatialWellControlAtlasRequest, type AtlasFamily, type SpatialWellContr
 import type { SpatialWellHoldDetuningResult,
   SpatialWellHoldDetuningSummary } from "../../../packages/contracts/spatial-well-hold-detuning";
 import type { SpatialWellShortlistRobustnessBridge } from "../../../packages/contracts/spatial-well-shortlist-robustness";
+import type { SpatialWellTimingSensitivityBridge } from "../../../packages/contracts/spatial-well-timing-sensitivity";
+import type { SpatialWellRobustSelectionBridge } from "../../../packages/contracts/spatial-well-robust-selection";
 import { SpatialWellShortlistRobustnessLab } from "./SpatialWellShortlistRobustnessLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors: Record<AtlasFamily, string> = { shaped: "#79d9c1", asymmetric: "#efb578", "hold-detuning": "#b29cf2" };
 export function SpatialWellControlAtlasLab({ bridge, hold, holdSummary }: {
-  bridge: SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge; hold: SpatialWellHoldDetuningResult;
+  bridge: SpatialWellControlAtlasBridge & SpatialWellShortlistRobustnessBridge & SpatialWellTimingSensitivityBridge & SpatialWellRobustSelectionBridge; hold: SpatialWellHoldDetuningResult;
   holdSummary?: SpatialWellHoldDetuningSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellControlAtlasSummary[]>([]);

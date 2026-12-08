@@ -69,6 +69,10 @@ import { SpatialWellControlAtlasRunStore } from "./spatial-well-control-atlas-ru
 import { assertSpatialWellControlAtlasRequest } from "../../../packages/contracts/spatial-well-control-atlas";
 import { SpatialWellShortlistRobustnessRunStore } from "./spatial-well-shortlist-robustness-runs";
 import { assertSpatialWellShortlistRobustnessRequest } from "../../../packages/contracts/spatial-well-shortlist-robustness";
+import { SpatialWellTimingSensitivityRunStore } from "./spatial-well-timing-sensitivity-runs";
+import { assertSpatialWellTimingSensitivityRequest } from "../../../packages/contracts/spatial-well-timing-sensitivity";
+import { SpatialWellRobustSelectionRunStore } from "./spatial-well-robust-selection-runs";
+import { assertSpatialWellRobustSelectionRequest } from "../../../packages/contracts/spatial-well-robust-selection";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -214,6 +218,8 @@ app.whenReady().then(() => {
   const spatialWellHoldDetuningRuns = new SpatialWellHoldDetuningRunStore(join(app.getPath("userData"), "spatial-well-hold-detuning-runs"), spatialWellAsymmetricReturnRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellControlAtlasRuns = new SpatialWellControlAtlasRunStore(join(app.getPath("userData"), "spatial-well-control-atlas-runs"), spatialWellHoldDetuningRuns, spatialWellAsymmetricReturnRuns, spatialWellReturnPhaseRuns, spatialWellReturnFidelityRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellShortlistRobustnessRuns = new SpatialWellShortlistRobustnessRunStore(join(app.getPath("userData"), "spatial-well-shortlist-robustness-runs"), spatialWellControlAtlasRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellTimingSensitivityRuns = new SpatialWellTimingSensitivityRunStore(join(app.getPath("userData"), "spatial-well-timing-sensitivity-runs"), spatialWellShortlistRobustnessRuns, spatialWellControlAtlasRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellRobustSelectionRuns = new SpatialWellRobustSelectionRunStore(join(app.getPath("userData"), "spatial-well-robust-selection-runs"), spatialWellTimingSensitivityRuns, spatialWellShortlistRobustnessRuns, spatialWellControlAtlasRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -711,6 +717,38 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid shortlist robustness run ID");
     return (await spatialWellShortlistRobustnessRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-timing-sensitivity-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellTimingSensitivityRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellTimingSensitivityRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-timing-sensitivity-runs", event => {
+    trusted(event); return spatialWellTimingSensitivityRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-timing-sensitivity-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid timing run ID");
+    return (await spatialWellTimingSensitivityRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-robust-selection-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellRobustSelectionRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellRobustSelectionRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-robust-selection-runs", event => {
+    trusted(event); return spatialWellRobustSelectionRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-robust-selection-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid robust-selection run ID");
+    return (await spatialWellRobustSelectionRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -1566,6 +1604,47 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Shortlist robustness result changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  const checkedRobustComparison = async (runId: unknown, expectedHash: unknown) => {
+    if (typeof runId !== "string" || typeof expectedHash !== "string" ||
+        !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error("Invalid robust comparison source");
+    const payload = await spatialWellRobustSelectionRuns.playback(runId);
+    if (payload.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Robust comparison source changed");
+    return payload;
+  };
+  ipcMain.handle("quantum:export-spatial-well-robust-comparison",
+    async (event, runId: unknown, expectedHash: unknown) => {
+      trusted(event);
+      const preview = await checkedRobustComparison(runId, expectedHash);
+      const choice = await dialog.showOpenDialog({ title: "Choose parent folder for a verified Chapter 51 comparison",
+        properties: ["openDirectory"] });
+      if (choice.canceled || !choice.filePaths[0]) return null;
+      const payload = await checkedRobustComparison(runId, expectedHash);
+      const directory = await writeSceneBundle(payload, choice.filePaths[0]);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
+        throw new Error("Robust comparison export source changed");
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-robust-comparison-in-math3d",
+    async (event, runId: unknown, expectedHash: unknown) => {
+      trusted(event);
+      await checkedRobustComparison(runId, expectedHash);
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await checkedRobustComparison(runId, expectedHash);
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Robust comparison handoff source changed");
+      await checkedRobustComparison(runId, expectedHash);
       await launchMath3D(target, directory);
       return directory;
     });

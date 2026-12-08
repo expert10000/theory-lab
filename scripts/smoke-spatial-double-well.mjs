@@ -578,6 +578,47 @@ try {
     assert.equal(imported.mappedObjectIds.length, shortlistScene.time.frameObjects.length * 2);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const timing = shortlist.getByTestId("spatial-well-timing-sensitivity-lab");
+  await timing.getByTestId("spatial-timing-sensitivity-run").click({ timeout: 90000, noWaitAfter: true });
+  await timing.getByRole("status").filter({ hasText: "Saved 27 timing-offset endpoints" }).waitFor({ timeout: 600000 });
+  const timingSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellTimingSensitivityRuns();
+    return window.quantum.getSpatialWellTimingSensitivityRun(rows[0].runId);
+  });
+  assert.equal(timingSaved.candidates.length, 3);
+  assert.ok(timingSaved.candidates.every(item => item.cells.length === 9));
+  await timing.screenshot({ path: "artifacts/spatial-well-timing-sensitivity.png" });
+  const selection = timing.getByTestId("spatial-well-robust-selection-lab");
+  await selection.getByTestId("spatial-robust-selection-run").click({ timeout: 90000, noWaitAfter: true });
+  await selection.getByRole("status").filter({ hasText: /Saved (constrained selection|held-out baseline)/ }).waitFor({ timeout: 600000 });
+  const selectionSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellRobustSelectionRuns();
+    return window.quantum.getSpatialWellRobustSelectionRun(rows[0].runId);
+  });
+  assert.equal(selectionSaved.ranking.length, 6);
+  assert.ok(selectionSaved.evaluations.every(item => item.cells.length === 4));
+  const comparison = selection.getByTestId("spatial-well-robust-comparison");
+  await comparison.getByRole("slider", { name: "Comparison protocol progress" }).fill("5");
+  await comparison.screenshot({ path: "artifacts/spatial-well-robust-comparison.png" });
+  await rm(capture, { force: true });
+  await comparison.getByRole("button", { name: "Play comparison in Math3D" }).click();
+  await comparison.getByRole("status").filter({ hasText: "Opened verified comparison" }).waitFor({ timeout: 300000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const comparisonLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const comparisonDirectory = comparisonLaunch.argv[comparisonLaunch.argv.indexOf("--quantum-scene") + 1];
+  const comparisonScene = JSON.parse(await readFile(join(comparisonDirectory, "scene.json"), "utf8"));
+  assert.equal(comparisonScene.provenance.model, "spatial_well_robust_comparison");
+  assert.equal(comparisonScene.time.frameObjects.length, 11);
+  assert.equal(comparisonScene.time.tracks.length, selectionSaved.selectedAtlasIndex === null ? 2 : 4);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(comparisonDirectory);
+    assert.equal(imported.mappedObjectIds.length, comparisonScene.objects.length);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
