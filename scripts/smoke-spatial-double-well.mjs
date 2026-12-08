@@ -436,6 +436,18 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const fidelity = robustness.getByTestId("spatial-well-return-fidelity-lab");
+  await fidelity.getByTestId("spatial-return-fidelity-run").click({ timeout: 90000, noWaitAfter: true });
+  await fidelity.getByRole("status").filter({ hasText: "Saved 81 coherent returns" }).waitFor({ timeout: 120000 });
+  const fidelitySaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellReturnFidelityRuns();
+    return window.quantum.getSpatialWellReturnFidelityRun(rows[0].runId);
+  });
+  assert.equal(fidelitySaved.candidates.length, 81);
+  assert.equal(fidelitySaved.offsets.length, 9);
+  assert.ok(fidelitySaved.summary.maxSourceReplayDifference < 1e-9);
+  await fidelity.getByRole("button", { name: "Select highest-fidelity control" }).click();
+  await fidelity.screenshot({ path: "artifacts/spatial-well-return-fidelity.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

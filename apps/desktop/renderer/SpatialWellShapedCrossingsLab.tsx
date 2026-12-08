@@ -5,12 +5,13 @@ import type { SpatialWellInterferenceMapResult,
   SpatialWellInterferenceMapSummary } from "../../../packages/contracts/spatial-well-interference-map";
 import type { SpatialWellPulseSearchBridge } from "../../../packages/contracts/spatial-well-pulse-search";
 import type { SpatialWellPulseRobustnessBridge } from "../../../packages/contracts/spatial-well-pulse-robustness";
+import type { SpatialWellReturnFidelityBridge } from "../../../packages/contracts/spatial-well-return-fidelity";
 import { SpatialWellPulseSearchLab } from "./SpatialWellPulseSearchLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellShapedCrossingsLab({ bridge, map, mapSummary, rateIndex, frameIndex }: {
-  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge; map: SpatialWellInterferenceMapResult;
+  bridge: SpatialWellShapedCrossingsBridge & SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge; map: SpatialWellInterferenceMapResult;
   mapSummary?: SpatialWellInterferenceMapSummary; rateIndex: number; frameIndex: number;
 }) {
   const [runs, setRuns] = useState<SpatialWellShapedCrossingsSummary[]>([]);

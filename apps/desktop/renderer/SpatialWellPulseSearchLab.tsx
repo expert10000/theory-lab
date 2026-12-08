@@ -4,12 +4,13 @@ import { spatialWellPulseSearchRequest, type SpatialWellPulseSearchBridge,
 import type { SpatialWellShapedCrossingsResult,
   SpatialWellShapedCrossingsSummary } from "../../../packages/contracts/spatial-well-shaped-crossings";
 import type { SpatialWellPulseRobustnessBridge } from "../../../packages/contracts/spatial-well-pulse-robustness";
+import type { SpatialWellReturnFidelityBridge } from "../../../packages/contracts/spatial-well-return-fidelity";
 import { SpatialWellPulseRobustnessLab } from "./SpatialWellPulseRobustnessLab";
 
 const fmt = (value: number) => value.toFixed(3);
 const colors = ["#79d9c1", "#efb578", "#b29cf2"];
 export function SpatialWellPulseSearchLab({ bridge, shaped, shapedSummary }: {
-  bridge: SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge; shaped: SpatialWellShapedCrossingsResult;
+  bridge: SpatialWellPulseSearchBridge & SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge; shaped: SpatialWellShapedCrossingsResult;
   shapedSummary?: SpatialWellShapedCrossingsSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellPulseSearchSummary[]>([]);

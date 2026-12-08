@@ -396,6 +396,23 @@ replays the nominal preparation from the verified source chain, checks its
 on separate rows with the same scale. The existing playback still shows the
 tilting potential with the re-prepared density.
 
+## Coherent return fidelity
+
+A separate saved study replays all 81 shaped rate–hold controls and the nine
+offset cells. It compares half-line return probability with the global-phase
+invariant overlap `F = |<initial state|final state>|²`. For nominal candidates,
+the target is the saved negative-detuning ground state at the returned
+Hamiltonian. In an offset cell, the fixed-preparation target remains that
+nominal state; the re-prepared target is the ground state of that cell's
+perturbed starting Hamiltonian. The two targets are explicitly different.
+
+The study saves 81 fidelity and probability pairs and both fidelity values
+for each offset. Every fresh propagation checks norm, energy–work balance,
+and the saved parent probabilities and leakage. Its own result and all parent
+hashes are checked on reopen. The Lab scatter plot shows that a large
+`P(x<0)` does not by itself establish coherent return to the initial state.
+This remains a finite 1D calculation, not measured fidelity.
+
 Checks:
 
 ```text
@@ -414,6 +431,7 @@ npx tsx --test tests/spatial-well-validity-atlas.test.ts
 npx tsx --test tests/spatial-well-shaped-crossings.test.ts
 npx tsx --test tests/spatial-well-pulse-search.test.ts
 npx tsx --test tests/spatial-well-pulse-robustness.test.ts
+npx tsx --test tests/spatial-well-return-fidelity.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop

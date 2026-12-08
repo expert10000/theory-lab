@@ -9,6 +9,7 @@ const steps = [
   { label: "Shaped crossings", selector: '[data-testid="spatial-well-shaped-crossings-lab"]' },
   { label: "Pulse search", selector: '[data-testid="spatial-well-pulse-search-lab"]' },
   { label: "Sensitivity", selector: '[data-testid="spatial-well-pulse-robustness-lab"]' },
+  { label: "Return fidelity", selector: '[data-testid="spatial-well-return-fidelity-lab"]' },
 ] as const;
 
 export function Chapter51ExperimentTrail() {

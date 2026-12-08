@@ -3,10 +3,12 @@ import { spatialWellPulseRobustnessRequest, type SpatialWellPulseRobustnessBridg
   type SpatialWellPulseRobustnessResult, type SpatialWellPulseRobustnessSummary } from "../../../packages/contracts/spatial-well-pulse-robustness";
 import type { SpatialWellPulseSearchResult,
   SpatialWellPulseSearchSummary } from "../../../packages/contracts/spatial-well-pulse-search";
+import type { SpatialWellReturnFidelityBridge } from "../../../packages/contracts/spatial-well-return-fidelity";
+import { SpatialWellReturnFidelityLab } from "./SpatialWellReturnFidelityLab";
 
 const fmt = (value: number) => value.toFixed(3);
 export function SpatialWellPulseRobustnessLab({ bridge, pulse, pulseSummary }: {
-  bridge: SpatialWellPulseRobustnessBridge; pulse: SpatialWellPulseSearchResult;
+  bridge: SpatialWellPulseRobustnessBridge & SpatialWellReturnFidelityBridge; pulse: SpatialWellPulseSearchResult;
   pulseSummary?: SpatialWellPulseSearchSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellPulseRobustnessSummary[]>([]);
@@ -118,6 +120,8 @@ export function SpatialWellPulseRobustnessLab({ bridge, pulse, pulseSummary }: {
         <span>Δt vs Δt/2 P(L) ≤ {cell.diagnostics.maxHalvedStepLeftDifference.toExponential(2)}</span>
         <span>241 vs 481 grid P(L) ≤ {cell.diagnostics.maxGridLeftDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The timing and shape stay fixed. “Fixed” uses the original nominal ground state; “re-prepared” uses the ground state at each perturbed starting Hamiltonian. This is a declared parameter-sensitivity grid, not a stochastic noise or calibrated-device model.</p>
+      <SpatialWellReturnFidelityLab bridge={bridge} robustness={result}
+        robustnessSummary={runs.find(item => item.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the bounded pulse search above, then calculate its offset sensitivity.</p>}
   </section>;
 }
