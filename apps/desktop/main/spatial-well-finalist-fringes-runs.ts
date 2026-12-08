@@ -8,6 +8,8 @@ import { SpatialWellControlAtlasRunStore } from "./spatial-well-control-atlas-ru
 import { SpatialWellShapedCrossingsRunStore } from "./spatial-well-shaped-crossings-runs";
 import { SpatialWellInterferenceMapRunStore } from "./spatial-well-interference-map-runs";
 import { SpatialWellBarrierRunStore } from "./spatial-well-barrier-runs";
+import { spatialWellFringePlaybackScene } from "../../../packages/quantum-scene/spatial-well-fringe-playback";
+import { createHash } from "node:crypto";
 
 export class SpatialWellFinalistFringesRunStore {
   private readonly store: BoundedStudyRunStore<SpatialWellFinalistFringesRequest,
@@ -55,4 +57,9 @@ export class SpatialWellFinalistFringesRunStore {
   run(request: SpatialWellFinalistFringesRequest) { return this.store.run(request); }
   get(runId: string) { return this.store.get(runId); }
   list() { return this.store.list(); }
+  async playback(runId: string, pathIndex: number) {
+    const { result, resultSha256 } = await this.get(runId);
+    return spatialWellFringePlaybackScene(result, resultSha256, pathIndex,
+      async bytes => createHash("sha256").update(bytes).digest("hex"));
+  }
 }

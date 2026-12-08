@@ -21,6 +21,7 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
     [featureRuns, setFeatureRuns] = useState<SpatialWellFringeFeaturesSummary[]>([]),
     [features, setFeatures] = useState<SpatialWellFringeFeaturesResult | null>(null),
     [cellIndex, setCellIndex] = useState(0), [holdIndex, setHoldIndex] = useState(4),
+    [pathIndex, setPathIndex] = useState(0), [pathFrame, setPathFrame] = useState(0),
     [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   useEffect(() => {
     let active = true;
@@ -79,6 +80,17 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
+  async function transferPath(kind: "open" | "export") {
+    if (!fringes || !fringeSummary) return;
+    setBusy(true); setMessage("");
+    try {
+      const location = kind === "open" ?
+        await bridge.openSpatialWellFringePlaybackInMath3D(fringes.runId, fringeSummary.resultSha256, pathIndex) :
+        await bridge.exportSpatialWellFringePlayback(fringes.runId, fringeSummary.resultSha256, pathIndex);
+      setMessage(location ? `${kind === "open" ? "Opened" : "Exported"} verified fringe playback: ${location}` : "Canceled.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(false); }
+  }
   return <section className="swfringe-lab" data-testid="spatial-well-finalist-fringes-lab">
     <header className="swml-head"><div><p className="eyebrow">VOLUME VIII · FINALIST HOLD FRINGES · FINITE 1D CALCULATION</p>
       <h3>Is the high return a broad fringe or a narrow peak?</h3>
@@ -123,6 +135,42 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
             <span>F {fmt(point.fidelity)}</span><span>P(L) {fmt(point.leftProbability)}</span>
             <span>outside low pair {fmt(point.outsideLowPair)}</span><span>t {fmt(point.duration)}</span></div>;
         })}</div></div>
+      <section className="swfringe-playback" data-testid="spatial-well-fringe-playback">
+        <h4>Recorded density paths · one scale</h4>
+        <p>Compare the nominal center, worst held-out center, or nominal long hold. Each path is a saved full-grid evolution.</p>
+        <div className="swfringe-cells" role="group" aria-label="Representative fringe path">
+          {["Nominal center", "Worst held-out center", "Nominal 1.20× hold"].map((label, index) =>
+            <button type="button" key={label} aria-pressed={pathIndex === index}
+              onClick={() => { setPathIndex(index); setPathFrame(0); }}>{label}</button>)}
+        </div>
+        <div className="swd-controls"><button type="button" disabled={busy || !fringeSummary}
+          onClick={() => void transferPath("open")}>Play selected path in Math3D ↗</button>
+          <button type="button" disabled={busy || !fringeSummary}
+            onClick={() => void transferPath("export")}>Export verified path</button></div>
+        {(() => {
+          const length = 11,
+            densityScale = Math.max(...fringes.finalists.flatMap(item =>
+              item.paths.flatMap(path => path.frames.flatMap(frame => frame.density))));
+          return <><div className="swcompare-paths">{fringes.finalists.map(finalist => {
+            const path = finalist.paths[pathIndex], frame = path.frames[Math.round(pathFrame * (path.frames.length - 1) / 10)],
+              cell = finalist.cells[path.cellIndex], shade = colors[finalist.label],
+              line = frame.density.map((value, i) =>
+                `${i ? "L" : "M"}${35 + 550 * i / 240},${150 - 118 * value / densityScale}`).join(" ");
+            return <div key={finalist.label} className="swd-chart"><div className="swd-title">
+              <strong>{finalist.label === "selected" ? "Selected" : "Previous winner"} · #{finalist.atlasIndex}</strong>
+              <span>t={fmt(frame.time)} · δ={fmt(frame.detuning)}</span></div>
+              <small>Δa {cell.barrierOffset.toFixed(3)} · Δδ {cell.detuningOffset.toFixed(3)} · hold ×{cell.endpoints[path.holdIndex].holdFactor.toFixed(2)}</small>
+              <svg viewBox="0 0 620 180" role="img" aria-label={`${finalist.label} saved fringe density`}>
+                <line x1="310" x2="310" y1="20" y2="153" stroke="#6b7c87" strokeDasharray="4 5"/>
+                <path d={line} fill="none" stroke={shade} strokeWidth="3"/>
+                <text x="35" y="173">−5</text><text x="300" y="173">0</text><text x="560" y="173">+5</text>
+              </svg><div className="swd-readouts"><div><span>Return F</span><strong>{fmt(frame.targetFidelity)}</strong></div>
+                <div><span>P(L)</span><strong>{fmt(frame.leftProbability)}</strong></div></div></div>;
+          })}</div><label className="swcompare-scrub">Recorded progress {pathFrame}/{length - 1}
+            <input type="range" aria-label="Fringe path progress" min="0" max={length - 1} value={pathFrame}
+              onChange={event => setPathFrame(Number(event.target.value))}/></label></>;
+        })()}
+      </section>
       <div className="swd-controls"><button type="button" data-testid="spatial-fringe-features-run"
         disabled={busy || !fringeSummary} onClick={() => void calculateFeatures()}>
         {busy ? "Calculating…" : "Extract and save fringe features"}</button>

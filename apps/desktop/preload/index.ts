@@ -118,6 +118,8 @@ const bridge: QuantumBridge & BoseHubbardBridge & BoseChainBridge & SpatialDoubl
   runSpatialWellFinalistFringes: request => ipcRenderer.invoke("quantum:spatial-well-finalist-fringes-run", request),
   listSpatialWellFinalistFringesRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-finalist-fringes-runs"),
   getSpatialWellFinalistFringesRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-finalist-fringes-run", runId),
+  openSpatialWellFringePlaybackInMath3D: (runId, hash, pathIndex) => ipcRenderer.invoke("quantum:open-spatial-well-fringe-playback-in-math3d", runId, hash, pathIndex),
+  exportSpatialWellFringePlayback: (runId, hash, pathIndex) => ipcRenderer.invoke("quantum:export-spatial-well-fringe-playback", runId, hash, pathIndex),
   runSpatialWellFringeFeatures: request => ipcRenderer.invoke("quantum:spatial-well-fringe-features-run", request),
   listSpatialWellFringeFeaturesRuns: () => ipcRenderer.invoke("quantum:list-spatial-well-fringe-features-runs"),
   getSpatialWellFringeFeaturesRun: runId => ipcRenderer.invoke("quantum:get-spatial-well-fringe-features-run", runId),

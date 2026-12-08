@@ -51,6 +51,8 @@ export interface SpatialWellFinalistFringesBridge {
   runSpatialWellFinalistFringes(request: SpatialWellFinalistFringesRequest): Promise<SpatialWellFinalistFringesResult>;
   listSpatialWellFinalistFringesRuns(): Promise<SpatialWellFinalistFringesSummary[]>;
   getSpatialWellFinalistFringesRun(runId: string): Promise<SpatialWellFinalistFringesResult>;
+  openSpatialWellFringePlaybackInMath3D(runId: string, expectedResultHash: string, pathIndex: number): Promise<string | null>;
+  exportSpatialWellFringePlayback(runId: string, expectedResultHash: string, pathIndex: number): Promise<string | null>;
 }
 export function assertSpatialWellFinalistFringesRequest(value: unknown): asserts value is SpatialWellFinalistFringesRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid finalist fringe request");

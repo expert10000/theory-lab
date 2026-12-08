@@ -1645,6 +1645,49 @@ app.whenReady().then(() => {
       await launchMath3D(target, directory);
       return directory;
     });
+  const checkedFringePlayback = async (runId: unknown, expectedHash: unknown, pathIndex: unknown) => {
+    if (typeof runId !== "string" || typeof expectedHash !== "string" ||
+        !/^[a-f0-9]{64}$/.test(expectedHash) || !Number.isInteger(pathIndex) ||
+        (pathIndex as number) < 0 || (pathIndex as number) > 2)
+      throw new Error("Invalid finalist fringe playback source");
+    const payload = await spatialWellFinalistFringesRuns.playback(runId, pathIndex as number);
+    if (payload.scene.provenance.resultSha256 !== expectedHash)
+      throw new Error("Finalist fringe playback source changed");
+    return payload;
+  };
+  ipcMain.handle("quantum:export-spatial-well-fringe-playback",
+    async (event, runId: unknown, expectedHash: unknown, pathIndex: unknown) => {
+      trusted(event);
+      const preview = await checkedFringePlayback(runId, expectedHash, pathIndex);
+      const choice = await dialog.showOpenDialog({ title: "Choose parent folder for verified Chapter 51 fringe playback",
+        properties: ["openDirectory"] });
+      if (choice.canceled || !choice.filePaths[0]) return null;
+      const payload = await checkedFringePlayback(runId, expectedHash, pathIndex);
+      const directory = await writeSceneBundle(payload, choice.filePaths[0]);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== preview.scene.provenance.resultSha256)
+        throw new Error("Finalist fringe export source changed");
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-fringe-playback-in-math3d",
+    async (event, runId: unknown, expectedHash: unknown, pathIndex: unknown) => {
+      trusted(event);
+      await checkedFringePlayback(runId, expectedHash, pathIndex);
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await checkedFringePlayback(runId, expectedHash, pathIndex);
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Finalist fringe handoff source changed");
+      await checkedFringePlayback(runId, expectedHash, pathIndex);
+      await launchMath3D(target, directory);
+      return directory;
+    });
   const checkedRobustComparison = async (runId: unknown, expectedHash: unknown) => {
     if (typeof runId !== "string" || typeof expectedHash !== "string" ||
         !/^[a-f0-9]{64}$/.test(expectedHash)) throw new Error("Invalid robust comparison source");
