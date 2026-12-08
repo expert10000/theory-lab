@@ -489,6 +489,36 @@ try {
     assert.equal(imported.mappedObjectIds.length, 42);
     assert.equal(imported.deferredObjectIds.length, 0);
   }
+  const holdDetuning = asymmetric.getByTestId("spatial-well-hold-detuning-lab");
+  await holdDetuning.getByTestId("spatial-hold-detuning-run").click({ timeout: 90000, noWaitAfter: true });
+  await holdDetuning.getByRole("status").filter({ hasText: "Saved 81 hold-detuning" }).waitFor({ timeout: 300000 });
+  const holdSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellHoldDetuningRuns();
+    return window.quantum.getSpatialWellHoldDetuningRun(rows[0].runId);
+  });
+  assert.equal(holdSaved.rows.length, 3);
+  assert.equal(holdSaved.detailed.length, 3);
+  assert.ok(holdSaved.summary.maxCenterReplayDifference < 1e-9);
+  await holdDetuning.getByRole("slider", { name: "Hold detuning time frame" }).fill("14");
+  await holdDetuning.screenshot({ path: "artifacts/spatial-well-hold-detuning.png" });
+  await rm(capture, { force: true });
+  await holdDetuning.getByRole("button", { name: "Play this detuning’s π-hold path in Math3D" }).click();
+  await holdDetuning.getByRole("status").filter({ hasText: "verified hold-detuning path" }).waitFor({ timeout: 30000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const holdLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const holdDirectory = holdLaunch.argv[holdLaunch.argv.indexOf("--quantum-scene") + 1];
+  const holdScene = JSON.parse(await readFile(join(holdDirectory, "scene.json"), "utf8"));
+  assert.equal(holdScene.provenance.model, "spatial_well_hold_detuning");
+  assert.equal(holdScene.time.frameObjects.length, 25);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(holdDirectory);
+    assert.equal(imported.mappedObjectIds.length, 50);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");

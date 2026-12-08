@@ -450,6 +450,25 @@ opens the selected verified path with a common density scale, potential,
 and full-grid versus 2×2 probability tracks. Reopen checks all ancestor
 hashes. This remains a finite 1D calculation, not calibrated pulse control.
 
+## Hold detuning with connector ramps
+
+The asymmetric-return run opens a bounded `3 × 3 × 9` hold-detuning study.
+It uses the selected passage shape, the three saved symmetric passage rates,
+and hold detunings `0.75`, `1`, and `1.25` times the positive passage endpoint.
+At each detuning, nine flat-hold durations span the same `0` to `2π` guide
+using that detuning's spatial low-pair gap. Two explicit linear connectors
+move between the passage endpoint and the hold. Each connector takes one
+quarter of the passage duration; at the center detuning its duration is zero
+and the result must replay the earlier shaped run.
+
+Every endpoint saves coherent return fidelity, physical and localized 2×2
+left probabilities, returned-low-pair leakage, hold-phase advance, total
+duration, norm error, and energy–work residual. Three rate-4, π-hold paths
+save 25 density and potential frames with grid and timestep refinement.
+The Lab scrubs those paths and sends one verified scene to Math3D. Reopen
+checks the asymmetric, pulse, shaped, map, and barrier source hashes.
+This is a finite 1D calculation; no calibrated control is claimed.
+
 Checks:
 
 ```text
@@ -471,6 +490,7 @@ npx tsx --test tests/spatial-well-pulse-robustness.test.ts
 npx tsx --test tests/spatial-well-return-fidelity.test.ts
 npx tsx --test tests/spatial-well-return-phase.test.ts
 npx tsx --test tests/spatial-well-asymmetric-return.test.ts
+npx tsx --test tests/spatial-well-hold-detuning.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run test:spatial-double-well-desktop

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { spatialWellAsymmetricReturnRequest, type SpatialWellAsymmetricReturnBridge,
   type SpatialWellAsymmetricReturnResult, type SpatialWellAsymmetricReturnSummary } from "../../../packages/contracts/spatial-well-asymmetric-return";
+import type { SpatialWellHoldDetuningBridge } from "../../../packages/contracts/spatial-well-hold-detuning";
+import { SpatialWellHoldDetuningLab } from "./SpatialWellHoldDetuningLab";
 import type { SpatialWellReturnPhaseResult,
   SpatialWellReturnPhaseSummary } from "../../../packages/contracts/spatial-well-return-phase";
 
@@ -8,7 +10,7 @@ const fmt = (value: number) => value.toFixed(3);
 const line = (values: number[], y: (value: number) => number) => values.map((value, i) =>
   `${i ? "L" : "M"}${38 + i * 535 / (values.length - 1)},${y(value)}`).join(" ");
 export function SpatialWellAsymmetricReturnLab({ bridge, phase, phaseSummary }: {
-  bridge: SpatialWellAsymmetricReturnBridge; phase: SpatialWellReturnPhaseResult;
+  bridge: SpatialWellAsymmetricReturnBridge & SpatialWellHoldDetuningBridge; phase: SpatialWellReturnPhaseResult;
   phaseSummary?: SpatialWellReturnPhaseSummary;
 }) {
   const [runs, setRuns] = useState<SpatialWellAsymmetricReturnSummary[]>([]);
@@ -118,6 +120,8 @@ export function SpatialWellAsymmetricReturnLab({ bridge, phase, phaseSummary }: 
         <span>Δt vs Δt/2 F ≤ {detailed.diagnostics.maxHalvedStepFidelityDifference.toExponential(2)}</span>
         <span>241 vs 481 grid F ≤ {detailed.diagnostics.maxGridFidelityDifference.toExponential(2)}</span></div>
       <p className="swd-foot">The symmetric diagonal replays the saved shaped controls. All 81 points check norm and energy–work balance; the three recorded paths also check timestep and grid refinement. This is a finite 1D calculation, not calibrated pulse control.</p>
+      <SpatialWellHoldDetuningLab bridge={bridge} asymmetric={result}
+        asymmetricSummary={runs.find(row => row.runId === result.runId)}/>
     </> : <p className="swd-empty">Save the phase study above, then calculate asymmetric passages.</p>}
   </section>;
 }

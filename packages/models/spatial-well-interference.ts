@@ -30,7 +30,20 @@ function progress(shape: SpatialWellCrossingShape, value: number) {
   return value;
 }
 function schedule(index: number, passage: number, hold: number, start: number, end: number,
-  shape: SpatialWellCrossingShape = "linear", returnPassage = passage) {
+  shape: SpatialWellCrossingShape = "linear", returnPassage = passage,
+  holdDetuning?: number, connectorDuration = passage / 4) {
+  if (holdDetuning !== undefined) {
+    if (index <= 8) return { time: index * passage / 8,
+      detuning: start + (end - start) * progress(shape, index / 8), stage: "forward" as const };
+    if (index <= 10) return { time: passage + (index - 8) * connectorDuration / 2,
+      detuning: end + (holdDetuning - end) * (index - 8) / 2, stage: "hold" as const };
+    if (index <= 14) return { time: passage + connectorDuration + (index - 10) * hold / 4,
+      detuning: holdDetuning, stage: "hold" as const };
+    if (index <= 16) return { time: passage + connectorDuration + hold + (index - 14) * connectorDuration / 2,
+      detuning: holdDetuning + (end - holdDetuning) * (index - 14) / 2, stage: "hold" as const };
+    return { time: passage + 2 * connectorDuration + hold + (index - 16) * returnPassage / 8,
+      detuning: end + (start - end) * progress(shape, (index - 16) / 8), stage: "return" as const };
+  }
   if (index <= PASSAGE_INTERVALS)
     return { time: index * passage / PASSAGE_INTERVALS,
       detuning: shape === "linear" ? start + (end - start) * index / PASSAGE_INTERVALS :
@@ -49,46 +62,59 @@ export function simulateSpatialWellRoundtrip(x: number[], dx: number, stiffness:
   initial: number[], passage: number, hold: number, substeps: number,
   endpointBasis?: [number[], number[]], model?: { left: number[]; right: number[];
     leftStart: number; leftEnd: number; rightStart: number; rightEnd: number; tunnel: number },
-  shape: SpatialWellCrossingShape = "linear", returnPassage = passage) {
+  shape: SpatialWellCrossingShape = "linear", returnPassage = passage,
+  holdDetuning?: number, connectorDuration = passage / 4) {
   const hopping = 1 / (2 * dx * dx), frames: SpatialWellInterferenceFrame[] = [];
+  const frameCount = holdDetuning === undefined ? FRAMES : 25;
   let re = initial.slice(), im = new Array<number>(x.length).fill(0), work = 0;
   const pL = model ? dot(model.left, initial, dx) : 0,
     pR = model ? dot(model.right, initial, dx) : 0, projection = Math.hypot(pL, pR);
   let reduced: State = projection ? [pL / projection, 0, pR / projection, 0] : [1, 0, 0, 0];
   let spatialPhaseStart = 0, modelPhaseStart = 0, spatialPhaseAdvance = 0, modelPhaseAdvance = 0;
-  for (let frame = 0; frame < FRAMES; frame++) {
-    const point = schedule(frame, passage, hold, start, end, shape, returnPassage), density = densityOf(re, im);
+  for (let frame = 0; frame < frameCount; frame++) {
+    const point = schedule(frame, passage, hold, start, end, shape, returnPassage,
+      holdDetuning, connectorDuration), density = densityOf(re, im);
     const norm = density.reduce((sum, value) => sum + value * dx, 0);
     frames.push({ ...point, real: re, imaginary: im, density,
       leftProbability: halfLine(x, density, dx),
       modelLeftProbability: model ? modelLeft(reduced, model.left, model.right, x, dx) : 0,
       norm, energy: spatialEnergy(x, re, im, dx, point.detuning, stiffness),
       accumulatedWork: work, meanPosition: meanX(x, re, im, dx) });
-    if (frame === PASSAGE_INTERVALS && endpointBasis && model) {
+    if (frame === (holdDetuning === undefined ? 8 : 10) && endpointBasis && model) {
       spatialPhaseStart = spatialRelativePhase(...endpointBasis, re, im, dx);
-      modelPhaseStart = modelRelativePhase(reduced, model.leftEnd, model.rightEnd, model.tunnel);
+      const bias = (point.detuning - start) / (end - start);
+      modelPhaseStart = modelRelativePhase(reduced,
+        model.leftStart + bias * (model.leftEnd - model.leftStart),
+        model.rightStart + bias * (model.rightEnd - model.rightStart), model.tunnel);
     }
-    if (frame === PASSAGE_INTERVALS + HOLD_INTERVALS && endpointBasis && model) {
+    if (frame === (holdDetuning === undefined ? 12 : 14) && endpointBasis && model) {
       spatialPhaseAdvance = wrap(spatialRelativePhase(...endpointBasis, re, im, dx) - spatialPhaseStart);
-      modelPhaseAdvance = wrap(modelRelativePhase(reduced, model.leftEnd, model.rightEnd, model.tunnel) - modelPhaseStart);
+      const bias = (point.detuning - start) / (end - start);
+      modelPhaseAdvance = wrap(modelRelativePhase(reduced,
+        model.leftStart + bias * (model.leftEnd - model.leftStart),
+        model.rightStart + bias * (model.rightEnd - model.rightStart), model.tunnel) - modelPhaseStart);
     }
-    if (frame + 1 === FRAMES) break;
-    const next = schedule(frame + 1, passage, hold, start, end, shape, returnPassage), dt = (next.time - point.time) / substeps;
+    if (frame + 1 === frameCount) break;
+    const next = schedule(frame + 1, passage, hold, start, end, shape, returnPassage,
+      holdDetuning, connectorDuration), dt = (next.time - point.time) / substeps;
     for (let sub = 0; sub < substeps; sub++) {
       if (dt === 0) continue;
       const fraction = (sub + .5) / substeps,
-        deltaBefore = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * sub / substeps :
-          schedule(frame + sub / substeps, passage, hold, start, end, shape, returnPassage).detuning,
-        deltaAfter = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * (sub + 1) / substeps :
-          schedule(frame + (sub + 1) / substeps, passage, hold, start, end, shape, returnPassage).detuning,
-        delta = shape === "linear" ? point.detuning + (next.detuning - point.detuning) * fraction :
+        linearInterval = shape === "linear" || (holdDetuning !== undefined && frame >= 8 && frame < 16),
+        deltaBefore = linearInterval ? point.detuning + (next.detuning - point.detuning) * sub / substeps :
+          schedule(frame + sub / substeps, passage, hold, start, end, shape, returnPassage,
+            holdDetuning, connectorDuration).detuning,
+        deltaAfter = linearInterval ? point.detuning + (next.detuning - point.detuning) * (sub + 1) / substeps :
+          schedule(frame + (sub + 1) / substeps, passage, hold, start, end, shape, returnPassage,
+            holdDetuning, connectorDuration).detuning,
+        delta = linearInterval ? point.detuning + (next.detuning - point.detuning) * fraction :
           (deltaBefore + deltaAfter) / 2;
       const before = meanX(x, re, im, dx);
       const diagonal = x.slice(1, -1).map(position =>
         2 * hopping + spatialWellPotential(position, delta, stiffness));
       const advanced = crankNicolsonStep(re.slice(1, -1), im.slice(1, -1), diagonal, hopping, dt);
       re = [0, ...advanced.re, 0]; im = [0, ...advanced.im, 0];
-      const deltaStep = shape === "linear" ? (next.detuning - point.detuning) / substeps :
+      const deltaStep = linearInterval ? (next.detuning - point.detuning) / substeps :
         deltaAfter - deltaBefore;
       work += -deltaStep / 3 *
         (before + meanX(x, re, im, dx)) / 2;

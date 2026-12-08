@@ -63,6 +63,8 @@ import { SpatialWellReturnPhaseRunStore } from "./spatial-well-return-phase-runs
 import { assertSpatialWellReturnPhaseRequest } from "../../../packages/contracts/spatial-well-return-phase";
 import { SpatialWellAsymmetricReturnRunStore } from "./spatial-well-asymmetric-return-runs";
 import { assertSpatialWellAsymmetricReturnRequest } from "../../../packages/contracts/spatial-well-asymmetric-return";
+import { SpatialWellHoldDetuningRunStore } from "./spatial-well-hold-detuning-runs";
+import { assertSpatialWellHoldDetuningRequest } from "../../../packages/contracts/spatial-well-hold-detuning";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -205,6 +207,7 @@ app.whenReady().then(() => {
   const spatialWellReturnFidelityRuns = new SpatialWellReturnFidelityRunStore(join(app.getPath("userData"), "spatial-well-return-fidelity-runs"), spatialWellPulseRobustnessRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellReturnPhaseRuns = new SpatialWellReturnPhaseRunStore(join(app.getPath("userData"), "spatial-well-return-phase-runs"), spatialWellReturnFidelityRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellAsymmetricReturnRuns = new SpatialWellAsymmetricReturnRunStore(join(app.getPath("userData"), "spatial-well-asymmetric-return-runs"), spatialWellReturnPhaseRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
+  const spatialWellHoldDetuningRuns = new SpatialWellHoldDetuningRunStore(join(app.getPath("userData"), "spatial-well-hold-detuning-runs"), spatialWellAsymmetricReturnRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -654,6 +657,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid asymmetric return run ID");
     return (await spatialWellAsymmetricReturnRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-hold-detuning-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellHoldDetuningRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellHoldDetuningRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-hold-detuning-runs", event => {
+    trusted(event); return spatialWellHoldDetuningRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-hold-detuning-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid hold-detuning run ID");
+    return (await spatialWellHoldDetuningRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);
@@ -1419,6 +1438,36 @@ app.whenReady().then(() => {
       const final = await make();
       if (final.scene.provenance.resultSha256 !== expectedHash)
         throw new Error("Asymmetric return result changed after handoff");
+      await launchMath3D(target, directory);
+      return directory;
+    });
+  ipcMain.handle("quantum:open-spatial-well-hold-detuning-in-math3d",
+    async (event, runId: unknown, detailedIndex: unknown, expectedHash: unknown) => {
+      trusted(event);
+      if (typeof runId !== "string" || !Number.isInteger(detailedIndex) ||
+          (detailedIndex as number) < 0 || (detailedIndex as number) > 2 ||
+          typeof expectedHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedHash))
+        throw new Error("Invalid hold-detuning playback source");
+      const make = () => spatialWellHoldDetuningRuns.playback(runId, detailedIndex as number);
+      const preview = await make();
+      if (preview.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Hold-detuning result changed after preview");
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win.isDestroyed()) throw new Error("Scene window is unavailable");
+      const target = await chooseMath3DTarget(win);
+      if (!target) return null;
+      const payload = await make();
+      if (payload.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Hold-detuning result changed before handoff");
+      const parent = join(app.getPath("userData"), "math3d-handoffs", randomUUID());
+      await mkdir(parent, { recursive: true });
+      const directory = await writeSceneBundle(payload, parent);
+      const reopened = await readSceneBundle(directory);
+      if (reopened.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Hold-detuning handoff source changed");
+      const final = await make();
+      if (final.scene.provenance.resultSha256 !== expectedHash)
+        throw new Error("Hold-detuning result changed after handoff");
       await launchMath3D(target, directory);
       return directory;
     });
