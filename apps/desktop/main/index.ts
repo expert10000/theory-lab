@@ -77,6 +77,8 @@ import { SpatialWellFinalistFringesRunStore } from "./spatial-well-finalist-frin
 import { assertSpatialWellFinalistFringesRequest } from "../../../packages/contracts/spatial-well-finalist-fringes";
 import { SpatialWellFringeFeaturesRunStore } from "./spatial-well-fringe-features-runs";
 import { assertSpatialWellFringeFeaturesRequest } from "../../../packages/contracts/spatial-well-fringe-features";
+import { SpatialWellTransientLevelsRunStore } from "./spatial-well-transient-levels-runs";
+import { assertSpatialWellTransientLevelsRequest } from "../../../packages/contracts/spatial-well-transient-levels";
 import { BoseChainQuenchRunStore } from "./bose-chain-quench-runs";
 import { BoseChainMeasurementRunStore } from "./bose-chain-measurement-runs";
 import { BoseChainOpenRunStore } from "./bose-chain-open-runs";
@@ -226,6 +228,7 @@ app.whenReady().then(() => {
   const spatialWellRobustSelectionRuns = new SpatialWellRobustSelectionRunStore(join(app.getPath("userData"), "spatial-well-robust-selection-runs"), spatialWellTimingSensitivityRuns, spatialWellShortlistRobustnessRuns, spatialWellControlAtlasRuns, spatialWellPulseSearchRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellFinalistFringesRuns = new SpatialWellFinalistFringesRunStore(join(app.getPath("userData"), "spatial-well-finalist-fringes-runs"), spatialWellRobustSelectionRuns, spatialWellControlAtlasRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns, spatialWellBarrierRuns);
   const spatialWellFringeFeaturesRuns = new SpatialWellFringeFeaturesRunStore(join(app.getPath("userData"), "spatial-well-fringe-features-runs"), spatialWellFinalistFringesRuns);
+  const spatialWellTransientLevelsRuns = new SpatialWellTransientLevelsRunStore(join(app.getPath("userData"), "spatial-well-transient-levels-runs"), spatialWellFinalistFringesRuns, spatialWellControlAtlasRuns, spatialWellShapedCrossingsRuns, spatialWellInterferenceMapRuns);
   const boseChainQuenches = new BoseChainQuenchRunStore(join(app.getPath("userData"), "bose-chain-quenches"), boseChainRuns);
   const boseChainMeasurements = new BoseChainMeasurementRunStore(join(app.getPath("userData"), "bose-chain-measurements"), boseChainQuenches);
   const boseChainOpenRuns = new BoseChainOpenRunStore(join(app.getPath("userData"), "bose-chain-open-runs"), boseChainQuenches);
@@ -787,6 +790,22 @@ app.whenReady().then(() => {
     trusted(event);
     if (typeof runId !== "string") throw new Error("Invalid fringe features run ID");
     return (await spatialWellFringeFeaturesRuns.get(runId)).result;
+  });
+  ipcMain.handle("quantum:spatial-well-transient-levels-run", async (event, value: unknown) => {
+    trusted(event);
+    assertSpatialWellTransientLevelsRequest(value);
+    if (running || evolution.isRunning) throw new Error("A calculation is already running");
+    running = true;
+    try { return await spatialWellTransientLevelsRuns.run(value); }
+    finally { running = false; }
+  });
+  ipcMain.handle("quantum:list-spatial-well-transient-levels-runs", event => {
+    trusted(event); return spatialWellTransientLevelsRuns.list();
+  });
+  ipcMain.handle("quantum:get-spatial-well-transient-levels-run", async (event, runId: unknown) => {
+    trusted(event);
+    if (typeof runId !== "string") throw new Error("Invalid transient-level run ID");
+    return (await spatialWellTransientLevelsRuns.get(runId)).result;
   });
   ipcMain.handle("quantum:bose-chain-quench-run", async (event, request: unknown) => {
     trusted(event);

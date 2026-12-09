@@ -1380,6 +1380,16 @@ h1 {
 .swfringe-features h4 { margin: 0 0 14px; color: #e4f2f5; font-size: 19px; }
 .swfringe-features .swd-chart { margin-top: 16px; }
 .swfringe-features p { color: #bed0d5; line-height: 1.5; }
+.swfringe-playback,.swfringe-levels { margin: 0 20px 16px; padding: 18px 0 6px; border-top: 1px solid #42606c; }
+.swfringe-playback h4,.swfringe-levels h4 { margin: 0 0 6px; color: #e4f2f5; font-size: 19px; }
+.swfringe-playback>p,.swfringe-levels>p { color: #bed0d5; line-height: 1.5; margin: 0 0 16px; }
+.swfringe-playback .swfringe-cells { padding: 0 0 12px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.swfringe-playback .swd-controls,.swfringe-levels .swd-controls { padding: 8px 0 16px; }
+.swfringe-playback .swcompare-paths,.swfringe-levels .swcompare-paths { padding: 0; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); }
+.swfringe-playback .swd-chart svg,.swfringe-levels .swd-chart svg { display: block; width: 100%; }
+.swfringe-playback .swd-chart small { color: #a9c5ce; }
+.swfringe-playback .swcompare-scrub { margin: 12px 0; }
+@media (max-width: 700px) { .swfringe-playback .swfringe-cells { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .swfringe-cells,.swfringe-readouts,.swfringe-feature-cards { grid-template-columns: 1fr; } }
 .swphase-lab .swml-head strong { color: #f9d1ac; background: #44352e; border-color: #987a6a; }
 .swphase-lab .swd-controls { padding: 16px 20px; }

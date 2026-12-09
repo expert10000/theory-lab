@@ -565,6 +565,27 @@ consecutive defined samples. The Lab plots both saved curves and these
 features for a selected offset. These are finite control samples, not a
 jitter distribution or calibrated device.
 
+The Lab can now scrub the three representative saved paths per finalist:
+nominal center, each finalist's worst held-out center, and nominal 1.20×
+hold. It plots their densities on one scale. The verified Math3D scene
+plays 11 common **protocol-progress** samples for a chosen path, with
+potential, density, return-fidelity, and left-probability tracks. The two
+controls can have different physical times or even different worst cells;
+the scene names each offset and does not equate those times. Scene export
+and handoff recheck the fringe result and all source hashes before launch.
+
+An independent SciPy solver replays all 90 saved endpoints and six density
+paths for the qualifying case. It checks norm and return probabilities,
+then refines timestep, grid, and box for the representative paths. A
+separate saved transient-level study replays those six paths and projects
+every recorded state onto the **instantaneous** lowest two eigenmodes.
+It records `P₀(t)`, `P₁(t)`, `P≥₂(t)`, and the maximum `P≥₂` among recorded
+frames. This maximum is not a bound between samples. The final projection
+must agree with the saved fringe endpoint, while every frame must replay
+its density, norm, and energy–work record. The Lab plots these populations
+beside the density scrubber, so transient higher-level occupation is not
+confused with final leakage.
+
 Checks:
 
 ```text
@@ -595,8 +616,11 @@ npx tsx --test tests/spatial-well-robust-comparison.test.ts
 npx tsx --test tests/bounded-study-verification-graph.test.ts
 npx tsx --test tests/spatial-well-finalist-fringes.test.ts
 npx tsx --test tests/spatial-well-fringe-features.test.ts
+npx tsx --test tests/spatial-well-fringe-playback.test.ts
+npx tsx --test tests/spatial-well-transient-levels.test.ts
 npm run verify:spatial-well-pulse-search-scipy
 npm run verify:spatial-well-pulse-robustness-scipy
 npm run verify:spatial-well-finalists-scipy
+npm run verify:spatial-well-finalist-fringes-scipy
 npm run test:spatial-double-well-desktop
 ```

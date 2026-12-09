@@ -3,6 +3,8 @@ import { spatialWellFinalistFringesRequest, type SpatialWellFinalistFringesResul
   type SpatialWellFinalistFringesSummary } from "../../../packages/contracts/spatial-well-finalist-fringes";
 import { spatialWellFringeFeaturesRequest, type SpatialWellFringeFeaturesResult,
   type SpatialWellFringeFeaturesSummary } from "../../../packages/contracts/spatial-well-fringe-features";
+import { spatialWellTransientLevelsRequest, type SpatialWellTransientLevelsResult,
+  type SpatialWellTransientLevelsSummary } from "../../../packages/contracts/spatial-well-transient-levels";
 import type { SpatialWellRobustSelectionResult,
   SpatialWellRobustSelectionSummary } from "../../../packages/contracts/spatial-well-robust-selection";
 
@@ -20,12 +22,14 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
     [fringes, setFringes] = useState<SpatialWellFinalistFringesResult | null>(null),
     [featureRuns, setFeatureRuns] = useState<SpatialWellFringeFeaturesSummary[]>([]),
     [features, setFeatures] = useState<SpatialWellFringeFeaturesResult | null>(null),
+    [levelRuns, setLevelRuns] = useState<SpatialWellTransientLevelsSummary[]>([]),
+    [levels, setLevels] = useState<SpatialWellTransientLevelsResult | null>(null),
     [cellIndex, setCellIndex] = useState(0), [holdIndex, setHoldIndex] = useState(4),
     [pathIndex, setPathIndex] = useState(0), [pathFrame, setPathFrame] = useState(0),
     [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   useEffect(() => {
     let active = true;
-    setFringes(null); setFeatures(null);
+    setFringes(null); setFeatures(null); setLevels(null);
     void bridge.listSpatialWellFinalistFringesRuns().then(async rows => {
       if (!active) return;
       const matches = rows.filter(row => row.sourceRunId === selection.runId &&
@@ -48,6 +52,20 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
       setFeatureRuns(matches);
       if (matches[0]) { const saved = await bridge.getSpatialWellFringeFeaturesRun(matches[0].runId);
         if (active) setFeatures(saved); }
+    }).catch(error => { if (active) setMessage(String(error)); });
+    return () => { active = false; };
+  }, [bridge, fringes?.runId, fringeSummary?.resultSha256]);
+  useEffect(() => {
+    let active = true;
+    setLevels(null);
+    if (!fringes || !fringeSummary) return () => { active = false; };
+    void bridge.listSpatialWellTransientLevelsRuns().then(async rows => {
+      if (!active) return;
+      const matches = rows.filter(row => row.sourceRunId === fringes.runId &&
+        row.sourceResultSha256 === fringeSummary.resultSha256);
+      setLevelRuns(matches);
+      if (matches[0]) { const saved = await bridge.getSpatialWellTransientLevelsRun(matches[0].runId);
+        if (active) setLevels(saved); }
     }).catch(error => { if (active) setMessage(String(error)); });
     return () => { active = false; };
   }, [bridge, fringes?.runId, fringeSummary?.resultSha256]);
@@ -88,6 +106,19 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
         await bridge.openSpatialWellFringePlaybackInMath3D(fringes.runId, fringeSummary.resultSha256, pathIndex) :
         await bridge.exportSpatialWellFringePlayback(fringes.runId, fringeSummary.resultSha256, pathIndex);
       setMessage(location ? `${kind === "open" ? "Opened" : "Exported"} verified fringe playback: ${location}` : "Canceled.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(false); }
+  }
+  async function calculateLevels() {
+    if (!fringes || !fringeSummary) return;
+    setBusy(true); setMessage("");
+    try {
+      const saved = await bridge.runSpatialWellTransientLevels(spatialWellTransientLevelsRequest(
+        fringes.runId, fringeSummary.resultSha256));
+      setLevels(saved);
+      setLevelRuns((await bridge.listSpatialWellTransientLevelsRuns()).filter(row =>
+        row.sourceRunId === fringes.runId && row.sourceResultSha256 === fringeSummary.resultSha256));
+      setMessage(`Saved instantaneous level weights on ${saved.summary.pathCount} recorded paths.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
@@ -170,6 +201,36 @@ export function SpatialWellFinalistFringesLab({ selection, selectionSummary }: {
             <input type="range" aria-label="Fringe path progress" min="0" max={length - 1} value={pathFrame}
               onChange={event => setPathFrame(Number(event.target.value))}/></label></>;
         })()}
+      </section>
+      <section className="swfringe-levels" data-testid="spatial-well-transient-levels-lab">
+        <h4>Where does population go during the pulse?</h4>
+        <p>Project each saved path onto the instantaneous lowest two spatial modes. The maximum is over recorded frames.</p>
+        <div className="swd-controls"><button type="button" data-testid="spatial-transient-levels-run"
+          disabled={busy || !fringeSummary} onClick={() => void calculateLevels()}>
+          {busy ? "Calculating…" : "Save transient level weights"}</button>
+          <label>Saved level study <select aria-label="Saved transient level weights" value={levels?.runId ?? ""} disabled={busy}
+            onChange={event => { if (!event.target.value) return; setBusy(true);
+              void bridge.getSpatialWellTransientLevelsRun(event.target.value).then(setLevels)
+                .catch(error => setMessage(String(error))).finally(() => setBusy(false)); }}>
+            <option value="">{levelRuns.length ? "Choose a run" : "No saved run"}</option>
+            {levelRuns.map(row => <option key={row.runId} value={row.runId}>{row.runId.slice(-8)}</option>)}</select></label></div>
+        {levels && <div className="swcompare-paths">{levels.finalists.map(finalist => {
+          const path = finalist.paths[pathIndex], frame = path.frames[Math.round(pathFrame * (path.frames.length - 1) / 10)];
+          return <div key={finalist.label} className="swd-chart"><div className="swd-title">
+            <strong>{finalist.label === "selected" ? "Selected" : "Previous winner"} · #{finalist.atlasIndex}</strong>
+            <span>max P≥2 {fmt(path.maxRecordedPHigher)} at frame {path.maxRecordedPHigherFrame}</span></div>
+            <svg viewBox="0 0 620 230" role="img" aria-label={`${finalist.label} instantaneous level populations`}>
+              <line x1="42" x2="572" y1="190" y2="190" stroke="#718891"/>
+              <path d={curve(path.frames.map(item => item.p0), 0, 1)} stroke="#79d9c1" strokeWidth="3" fill="none"/>
+              <path d={curve(path.frames.map(item => item.p1), 0, 1)} stroke="#e9b86c" strokeWidth="3" fill="none"/>
+              <path d={curve(path.frames.map(item => item.pHigher), 0, 1)} stroke="#ee879e" strokeWidth="3" fill="none"/>
+              <text x="38" y="218">start</text><text x="510" y="218">return</text>
+            </svg><div className="swfringe-legend"><span><i style={{ background: "#79d9c1" }}/>P₀</span>
+              <span><i style={{ background: "#e9b86c" }}/>P₁</span>
+              <span><i style={{ background: "#ee879e" }}/>P≥₂</span></div>
+            <div className="swd-readouts"><div><span>At progress {pathFrame}/10</span><strong>{fmt(frame.pHigher)}</strong></div>
+              <div><span>Final P≥2</span><strong>{fmt(path.finalPHigher)}</strong></div></div></div>;
+        })}</div>}
       </section>
       <div className="swd-controls"><button type="button" data-testid="spatial-fringe-features-run"
         disabled={busy || !fringeSummary} onClick={() => void calculateFeatures()}>

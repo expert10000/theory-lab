@@ -639,6 +639,40 @@ try {
   assert.equal(featureSaved.finalists.length, 2);
   assert.ok(featureSaved.summary.maxProjectorIdentityError < 1e-9);
   await fringeLab.getByTestId("spatial-well-fringe-features-lab").screenshot({ path: "artifacts/spatial-well-fringe-features.png" });
+  const fringePlayback = fringeLab.getByTestId("spatial-well-fringe-playback");
+  await fringePlayback.getByRole("button", { name: "Worst held-out center" }).click();
+  await fringePlayback.getByRole("slider", { name: "Fringe path progress" }).fill("5");
+  await fringePlayback.screenshot({ path: "artifacts/spatial-well-fringe-playback.png" });
+  await rm(capture, { force: true });
+  await fringePlayback.getByRole("button", { name: "Play selected path in Math3D" }).click();
+  await fringeLab.getByRole("status").filter({ hasText: "Opened verified fringe playback" }).waitFor({ timeout: 300000 });
+  for (let attempt = 0; attempt < 150; attempt++) {
+    try { await stat(capture); break; } catch { await new Promise(done => setTimeout(done, 100)); }
+  }
+  const fringeLaunch = JSON.parse(await readFile(capture, "utf8"));
+  const fringeDirectory = fringeLaunch.argv[fringeLaunch.argv.indexOf("--quantum-scene") + 1];
+  const fringeScene = JSON.parse(await readFile(join(fringeDirectory, "scene.json"), "utf8"));
+  assert.equal(fringeScene.provenance.model, "spatial_well_finalist_fringe");
+  assert.equal(fringeScene.provenance.parameters.pathIndex, 1);
+  assert.equal(fringeScene.time.frameObjects.length, 11);
+  assert.equal(fringeScene.time.tracks.length, 4);
+  if (process.env.QLAB_MATH3D_CONSUMER_CHECKOUT) {
+    const require = createRequire(import.meta.url);
+    const importer = require(join(resolve(process.env.QLAB_MATH3D_CONSUMER_CHECKOUT), "dist", "main", "quantumScene", "importer.js"));
+    const imported = await importer.importQuantumSceneBundle(fringeDirectory);
+    assert.equal(imported.mappedObjectIds.length, fringeScene.objects.length);
+    assert.equal(imported.deferredObjectIds.length, 0);
+  }
+  const transient = fringeLab.getByTestId("spatial-well-transient-levels-lab");
+  await transient.getByTestId("spatial-transient-levels-run").click({ timeout: 90000, noWaitAfter: true });
+  await fringeLab.getByRole("status").filter({ hasText: "Saved instantaneous level weights" }).waitFor({ timeout: 300000 });
+  const transientSaved = await page.evaluate(async () => {
+    const rows = await window.quantum.listSpatialWellTransientLevelsRuns();
+    return window.quantum.getSpatialWellTransientLevelsRun(rows[0].runId);
+  });
+  assert.equal(transientSaved.summary.pathCount, 6);
+  assert.ok(transientSaved.summary.maxProjectionIdentityError < 1e-8);
+  await transient.screenshot({ path: "artifacts/spatial-well-transient-levels.png" });
   await lab.getByTestId("spatial-well-scene").click();
   await page.getByTestId("scenes-page").waitFor();
   const sceneControls = page.getByTestId("spatial-well-scene-controls");
